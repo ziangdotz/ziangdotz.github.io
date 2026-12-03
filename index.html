@@ -1,174 +1,399 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ziangdotz</title>
-<meta name="description" content="ziangdotz 的个人主页与项目记录" />
-<meta name="theme-color" content="#0d1117" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>" />
-<style>
-  :root {
-    --bg: #0d1117;
-    --bg-soft: #161b22;
-    --border: #30363d;
-    --text: #e6edf3;
-    --text-dim: #8b949e;
-    --accent: #58a6ff;
-    --accent-soft: rgba(88, 166, 255, 0.12);
-  }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <script src="assets/js/site.js"></script>
+    <title>ziangdotz · 个人项目与知识空间</title>
+    <meta name="description" content="ziangdotz 的个人主页，记录项目实践、技术思考与学习过程。" />
+    <meta name="author" content="ziangdotz" />
+    <link rel="canonical" href="https://ziangdotz.github.io/" />
+    <meta name="robots" content="index, follow" />
 
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #ffffff;
-      --bg-soft: #f6f8fa;
-      --border: #d0d7de;
-      --text: #1f2328;
-      --text-dim: #59636e;
-      --accent: #0969da;
-      --accent-soft: rgba(9, 105, 218, 0.1);
-    }
-  }
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ziangdotz" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="ziangdotz · 个人项目与知识空间" />
+    <meta property="og:description" content="记录项目实践、技术思考与学习过程。" />
+    <meta property="og:url" content="https://ziangdotz.github.io/" />
+    <meta property="og:image" content="https://ziangdotz.github.io/assets/img/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ziangdotz 个人主页预览图" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ziangdotz · 个人项目与知识空间" />
+    <meta name="twitter:description" content="记录项目实践、技术思考与学习过程。" />
+    <meta name="twitter:image" content="https://ziangdotz.github.io/assets/img/og-image.png" />
 
-  * { box-sizing: border-box; }
+    <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="assets/img/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link
+      rel="preload"
+      href="assets/fonts/InterVariable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "ziangdotz",
+        "url": "https://ziangdotz.github.io/",
+        "sameAs": ["https://github.com/ziangdotz"]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#content">跳到主要内容</a>
 
-  html, body { height: 100%; }
+    <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-arrow-up-right" viewBox="0 0 24 24">
+        <path d="M7 17 17 7M7 7h10v10" />
+      </symbol>
+      <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
+      <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="m6 10 6-6 6 6M12 4v16" /></symbol>
+      <symbol id="icon-github" viewBox="0 0 24 24">
+        <path
+          d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"
+        />
+      </symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24">
+        <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" />
+      </symbol>
+    </svg>
 
-  body {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
-      "PingFang SC", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
-    line-height: 1.65;
-    -webkit-font-smoothing: antialiased;
-  }
+    <header class="site-header">
+      <div class="ui-container header-inner">
+        <a class="wordmark" href="#overview" aria-label="ziangdotz，返回首页">
+          <span class="brand-mark" aria-hidden="true">Z</span>
+          <span class="brand-copy"
+            ><strong>ziangdotz</strong><small>personal workspace</small></span
+          >
+        </a>
+        <nav class="site-nav ui-tabs" aria-label="站内导航">
+          <a class="is-active" href="#overview" data-section="overview" aria-current="location"
+            >overview</a
+          >
+          <a href="#projects" data-section="projects">projects</a>
+          <a href="#writing" data-section="writing">writing</a>
+          <a href="#now" data-section="now">now</a>
+        </nav>
+        <div class="header-tools">
+          <button
+            class="ui-icon-button theme-toggle"
+            id="theme-toggle"
+            type="button"
+            aria-label="切换颜色主题"
+            title="切换颜色主题"
+            hidden
+          >
+            <svg class="ui-icon theme-icon-sun" aria-hidden="true">
+              <use href="#icon-sun"></use>
+            </svg>
+            <svg class="ui-icon theme-icon-moon" aria-hidden="true">
+              <use href="#icon-moon"></use>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
 
-  .card {
-    width: 100%;
-    max-width: 640px;
-    padding: 40px 32px;
-    background: var(--bg-soft);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-    text-align: center;
-    animation: rise 0.6s ease both;
-  }
+    <main id="content" class="ui-container site-main" tabindex="-1">
+      <section class="hero" id="overview" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+          <p class="ui-kicker">Personal workspace</p>
+          <h1 id="hero-heading">
+            你好，我是 <span class="name">ziangdotz</span><span class="accent">.</span>
+          </h1>
+          <p class="hero-lede">
+            在这里记录项目实践、技术思考与学习过程。保持好奇，也认真打磨每一个细节。
+          </p>
+          <div class="hero-actions">
+            <a class="ui-button ui-button--primary" href="#projects"
+              >浏览项目<svg class="ui-icon" aria-hidden="true">
+                <use href="#icon-arrow-right"></use></svg
+            ></a>
+            <a class="ui-button" href="#writing"
+              >阅读文章<svg class="ui-icon" aria-hidden="true">
+                <use href="#icon-arrow-right"></use></svg
+            ></a>
+            <a
+              class="ui-button"
+              href="https://github.com/ziangdotz"
+              target="_blank"
+              rel="me noopener noreferrer"
+              ><svg class="ui-icon" aria-hidden="true"><use href="#icon-github"></use></svg
+              >GitHub<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                <use href="#icon-arrow-up-right"></use></svg
+              ><span class="visually-hidden">（新窗口打开）</span></a
+            >
+          </div>
+        </div>
 
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: none; }
-  }
+        <aside class="ui-card hero-aside" aria-labelledby="aside-title">
+          <div class="ui-card__head">
+            <h2 class="ui-card__title" id="aside-title">
+              <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>这个空间
+            </h2>
+            <span class="ui-card__note mono">updated 2026.12</span>
+          </div>
+          <dl class="ui-definitions">
+            <div>
+              <dt>内容</dt>
+              <dd>项目 · 文章 · 近况</dd>
+            </div>
+            <div>
+              <dt>技术</dt>
+              <dd>HTML / CSS / JS</dd>
+            </div>
+            <div>
+              <dt>发布</dt>
+              <dd>GitHub Pages</dd>
+            </div>
+            <div>
+              <dt>源码</dt>
+              <dd>ziangdotz.github.io</dd>
+            </div>
+          </dl>
+        </aside>
+      </section>
 
-  .avatar {
-    width: 84px;
-    height: 84px;
-    margin: 0 auto 20px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    font-size: 30px;
-    font-weight: 600;
-    color: var(--accent);
-    background: var(--accent-soft);
-    border: 1px solid var(--border);
-  }
+      <section class="content-section" id="projects" aria-labelledby="projects-heading">
+        <div class="section-heading">
+          <div class="section-title">
+            <span class="section-index">01</span>
+            <div>
+              <p class="ui-kicker">Selected projects</p>
+              <h2 id="projects-heading">项目</h2>
+            </div>
+          </div>
+          <p class="section-note">从问题出发，把想法变成作品。</p>
+        </div>
 
-  h1 {
-    margin: 0 0 6px;
-    font-size: 28px;
-    letter-spacing: -0.02em;
-  }
+        <div class="project-layout">
+          <article class="ui-card project-card">
+            <div class="ui-card__head">
+              <div class="project-identity">
+                <span class="mono">PROJECT / 001</span>
+                <span class="ui-badge ui-badge--accent"
+                  ><span class="ui-dot ui-dot--accent" aria-hidden="true"></span>持续迭代</span
+                >
+              </div>
+              <span class="ui-card__note mono">public</span>
+            </div>
+            <h3>个人主页与知识空间</h3>
+            <p class="project-description">
+              一个不依赖框架的个人主页：原生 HTML、CSS 与 JavaScript，一个样式表、一个脚本，改完直接推送即可发布。它同时是一次关于排版、颜色变量与无障碍细节的练习，页面本身就是这些取舍的结果。
+            </p>
+            <ul class="ui-chips" aria-label="项目技术">
+              <li class="ui-chip">HTML</li>
+              <li class="ui-chip">CSS</li>
+              <li class="ui-chip">JavaScript</li>
+              <li class="ui-chip">GitHub Pages</li>
+            </ul>
+            <div class="ui-card__footer">
+              <div class="project-actions">
+                <a class="ui-text-link" href="writing/design-tokens.html"
+                  >阅读设计说明<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                    <use href="#icon-arrow-right"></use></svg
+                ></a>
+                <a
+                  class="ui-text-link ui-text-link--muted"
+                  href="https://github.com/ziangdotz/ziangdotz.github.io"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >查看源码<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                    <use href="#icon-arrow-up-right"></use></svg
+                  ><span class="visually-hidden">（新窗口打开）</span></a
+                >
+              </div>
+              <span class="project-repository mono">ziangdotz/ziangdotz.github.io</span>
+            </div>
+          </article>
 
-  .tagline {
-    margin: 0 0 24px;
-    color: var(--text-dim);
-    font-size: 15px;
-  }
+          <aside class="ui-card project-spec" aria-labelledby="project-spec-title">
+            <div class="ui-card__head">
+              <h3 class="ui-card__title" id="project-spec-title">project.config</h3>
+              <span class="ui-card__note">read-only</span>
+            </div>
+            <dl class="ui-definitions ui-definitions--mono">
+              <div>
+                <dt>type</dt>
+                <dd>static site</dd>
+              </div>
+              <div>
+                <dt>runtime</dt>
+                <dd>browser / native</dd>
+              </div>
+              <div>
+                <dt>build step</dt>
+                <dd>none</dd>
+              </div>
+              <div>
+                <dt>theme</dt>
+                <dd>light + dark</dd>
+              </div>
+              <div>
+                <dt>quality gate</dt>
+                <dd>node:test</dd>
+              </div>
+              <div>
+                <dt>deployment</dt>
+                <dd>GitHub Pages</dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
+      </section>
 
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    justify-content: center;
-    margin-bottom: 28px;
-  }
+      <section class="content-section" id="writing" aria-labelledby="writing-heading">
+        <div class="section-heading">
+          <div class="section-title">
+            <span class="section-index">02</span>
+            <div>
+              <p class="ui-kicker">Notes &amp; writing</p>
+              <h2 id="writing-heading">文章</h2>
+            </div>
+          </div>
+          <p class="section-note">让每一次思考，都有迹可循。</p>
+        </div>
 
-  .links a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--text);
-    text-decoration: none;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
-  }
+        <div class="post-list">
+          <article class="post-item">
+            <a class="post-item__link" href="writing/no-build-personal-site.html">
+              <p class="ui-label">工程取舍</p>
+              <h3>为什么这个站点没有构建步骤</h3>
+              <p class="post-item__excerpt">
+                没有打包、没有依赖、没有构建缓存。原生三件套加一个测试脚本，如何撑起一个可以长期维护的个人主页。
+              </p>
+              <p class="post-item__meta">2026.12 · 约 6 分钟</p>
+            </a>
+          </article>
 
-  .links a:hover,
-  .links a:focus-visible {
-    color: var(--accent);
-    border-color: var(--accent);
-    transform: translateY(-1px);
-    outline: none;
-  }
+          <article class="post-item">
+            <a class="post-item__link" href="writing/design-tokens.html">
+              <p class="ui-label">设计取舍</p>
+              <h3>一套能撑住深浅色的设计变量</h3>
+              <p class="post-item__excerpt">
+                颜色、字号、行宽与圆角如何收敛到一层 token，让浅色和深色共享同一套结构，而不是两份互相追不上的样式。
+              </p>
+              <p class="post-item__meta">2026.12 · 约 7 分钟</p>
+            </a>
+          </article>
+        </div>
 
-  .note {
-    margin: 0;
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
-    font-size: 13px;
-    color: var(--text-dim);
-  }
+        <p class="writing-next">
+          <strong>接下来想写：</strong>把这份静态站点的无障碍检查整理成可复用的清单。
+        </p>
+      </section>
 
-  code {
-    padding: 2px 6px;
-    font-size: 12px;
-    font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
-    background: var(--accent-soft);
-    border-radius: 4px;
-    color: var(--accent);
-  }
+      <section class="content-section" id="now" aria-labelledby="now-heading">
+        <div class="section-heading">
+          <div class="section-title">
+            <span class="section-index">03</span>
+            <div>
+              <p class="ui-kicker">Now &amp; next</p>
+              <h2 id="now-heading">近况</h2>
+            </div>
+          </div>
+          <p class="section-note">小步迭代，持续向前。</p>
+        </div>
 
-  footer {
-    margin-top: 18px;
-    font-size: 12px;
-    color: var(--text-dim);
-  }
-</style>
-</head>
-<body>
-  <main class="card">
-    <div class="avatar" aria-hidden="true">Z</div>
+        <div class="now-layout">
+          <article class="ui-card focus-card">
+            <p class="ui-label">当前专注</p>
+            <h3>构建一个简单、真诚的个人空间。</h3>
+            <p>不堆砌内容，专注于清晰的表达、舒适的阅读与可靠的细节。</p>
+            <ul class="focus-principles" aria-label="构建原则">
+              <li>clarity</li>
+              <li>lightweight</li>
+              <li>iteration</li>
+            </ul>
+          </article>
 
-    <h1>ziangdotz</h1>
-    <p class="tagline">Hello, world. 这里是我的 GitHub Pages 站点。</p>
+          <article class="ui-card activity-card" aria-labelledby="activity-title">
+            <div class="ui-card__head">
+              <h3 class="ui-card__title" id="activity-title">开发记录</h3>
+              <span class="ui-card__note mono">04 done · 01 next</span>
+            </div>
+            <ol class="ui-timeline">
+              <li class="ui-timeline__item" data-state="done">
+                <span class="ui-timeline__marker" aria-hidden="true"></span>
+                <div>
+                  <span class="ui-timeline__title">重建视觉系统</span
+                  ><span class="ui-timeline__detail"
+                    >统一字号阶梯、行宽与暗色对比度，修正标题层级</span
+                  >
+                </div>
+                <span class="ui-timeline__meta">done</span>
+              </li>
+              <li class="ui-timeline__item" data-state="done">
+                <span class="ui-timeline__marker" aria-hidden="true"></span>
+                <div>
+                  <span class="ui-timeline__title">导航高亮与键盘可达性</span
+                  ><span class="ui-timeline__detail"
+                    >改为位置判定，补齐触控目标与焦点样式</span
+                  >
+                </div>
+                <span class="ui-timeline__meta">done</span>
+              </li>
+              <li class="ui-timeline__item" data-state="done">
+                <span class="ui-timeline__marker" aria-hidden="true"></span>
+                <div>
+                  <span class="ui-timeline__title">补全分享与安装信息</span
+                  ><span class="ui-timeline__detail"
+                    >社交预览图、图标、站点清单与结构化数据</span
+                  >
+                </div>
+                <span class="ui-timeline__meta">done</span>
+              </li>
+              <li class="ui-timeline__item" data-state="done">
+                <span class="ui-timeline__marker" aria-hidden="true"></span>
+                <div>
+                  <span class="ui-timeline__title">发布第一篇文章</span
+                  ><span class="ui-timeline__detail">把工程取舍与设计变量写成可复用的笔记</span>
+                </div>
+                <span class="ui-timeline__meta">done</span>
+              </li>
+              <li class="ui-timeline__item" data-state="next">
+                <span class="ui-timeline__marker" aria-hidden="true"></span>
+                <div>
+                  <span class="ui-timeline__title">补充作品详情页</span
+                  ><span class="ui-timeline__detail">让真实的项目与思考成为空间的主角</span>
+                </div>
+                <span class="ui-timeline__meta">next</span>
+              </li>
+            </ol>
+          </article>
+        </div>
+      </section>
+    </main>
 
-    <nav class="links">
-      <a href="https://github.com/ziangdotz" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="https://github.com/ziangdotz?tab=repositories" target="_blank" rel="noopener noreferrer">项目仓库</a>
-      <a href="https://github.com/ziangdotz/ziangdotz.github.io" target="_blank" rel="noopener noreferrer">站点源码</a>
-    </nav>
-
-    <p class="note">
-      页面正在建设中，稍后会加入项目作品与技术文章。<br />
-      内容由 <code>main</code> 分支自动发布。
-    </p>
-
-    <footer>© <span id="year">2026</span> ziangdotz · Powered by GitHub Pages</footer>
-  </main>
-
-  <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
-  </script>
-</body>
+    <footer class="ui-container site-footer">
+      <div>
+        <a class="footer-brand" href="#overview">ziangdotz<span aria-hidden="true">.</span></a
+        ><span class="footer-tagline">保持好奇，持续构建。</span>
+      </div>
+      <nav class="footer-links" aria-label="页脚导航">
+        <a href="#writing">文章</a>
+        <a href="https://github.com/ziangdotz" target="_blank" rel="me noopener noreferrer"
+          >GitHub<span class="visually-hidden">（新窗口打开）</span></a
+        >
+      </nav>
+      <p class="copyright">© <span data-current-year>2026</span> · GitHub Pages</p>
+      <a class="back-to-top" href="#overview"
+        >回到顶部<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+          <use href="#icon-arrow-up"></use></svg
+      ></a>
+    </footer>
+  </body>
 </html>

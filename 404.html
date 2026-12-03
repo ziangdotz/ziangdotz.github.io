@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <script src="assets/js/site.js"></script>
+    <title>页面未找到 · ziangdotz</title>
+    <meta name="description" content="请求的页面不存在。返回 ziangdotz 的个人主页继续浏览。" />
+    <meta name="author" content="ziangdotz" />
+    <meta name="robots" content="noindex" />
+
+    <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="assets/img/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link
+      rel="preload"
+      href="assets/fonts/InterVariable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="assets/css/style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">跳到主要内容</a>
+
+    <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24">
+        <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" />
+      </symbol>
+    </svg>
+
+    <header class="site-header">
+      <div class="ui-container header-inner">
+        <a class="wordmark" href="index.html" aria-label="ziangdotz，返回首页">
+          <span class="brand-mark" aria-hidden="true">Z</span>
+          <span class="brand-copy"
+            ><strong>ziangdotz</strong><small>personal workspace</small></span
+          >
+        </a>
+        <div class="header-tools">
+          <button
+            class="ui-icon-button theme-toggle"
+            id="theme-toggle"
+            type="button"
+            aria-label="切换颜色主题"
+            title="切换颜色主题"
+            hidden
+          >
+            <svg class="ui-icon theme-icon-sun" aria-hidden="true">
+              <use href="#icon-sun"></use>
+            </svg>
+            <svg class="ui-icon theme-icon-moon" aria-hidden="true">
+              <use href="#icon-moon"></use>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="content" class="ui-container page-main notfound-main" tabindex="-1">
+      <section class="ui-card notfound-card" aria-labelledby="notfound-title">
+        <p class="ui-kicker">Error / 404</p>
+        <h1 id="notfound-title">这个页面不存在。</h1>
+        <p class="notfound-description">
+          链接可能已被移动、改名，或从未存在。可以返回首页，或从下面的入口继续浏览。
+        </p>
+        <div class="notfound-actions">
+          <a class="ui-button ui-button--primary" href="index.html"
+            >返回首页<svg class="ui-icon" aria-hidden="true">
+              <use href="#icon-arrow-right"></use></svg
+          ></a>
+          <a class="ui-button" href="index.html#projects"
+            >浏览项目<svg class="ui-icon" aria-hidden="true">
+              <use href="#icon-arrow-right"></use></svg
+          ></a>
+        </div>
+      </section>
+      <nav class="notfound-links" aria-label="常用页面">
+        <a href="index.html#projects">项目</a>
+        <a href="index.html#writing">文章</a>
+        <a href="index.html#now">近况</a>
+        <a href="https://github.com/ziangdotz" target="_blank" rel="me noopener noreferrer"
+          >GitHub<span class="visually-hidden">（新窗口打开）</span></a
+        >
+      </nav>
+    </main>
+
+    <footer class="ui-container site-footer">
+      <div>
+        <a class="footer-brand" href="index.html">ziangdotz<span aria-hidden="true">.</span></a
+        ><span class="footer-tagline">保持好奇，持续构建。</span>
+      </div>
+      <nav class="footer-links" aria-label="页脚导航">
+        <a href="index.html">首页</a>
+      </nav>
+      <p class="copyright">© <span data-current-year>2026</span> · GitHub Pages</p>
+      <a class="back-to-top" href="#content">回到顶部</a>
+    </footer>
+  </body>
+</html>
