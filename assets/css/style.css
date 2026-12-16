@@ -582,11 +582,6 @@
     font-weight: 600;
     letter-spacing: -0.01em;
   }
-  .brand-copy small {
-    color: var(--ink-3);
-    font-family: var(--font-mono);
-    font-size: var(--fs-2xs);
-  }
   .site-nav {
     align-self: stretch;
   }
@@ -728,13 +723,6 @@
   }
   .hero h1 .accent {
     color: var(--accent);
-  }
-  .hero-lede {
-    max-width: var(--measure);
-    margin-top: 18px;
-    color: var(--ink-2);
-    font-size: var(--fs-lg);
-    line-height: var(--lh-lede);
   }
   .hero-actions {
     display: flex;
@@ -1247,9 +1235,6 @@
      Responsive
      --------------------------------------------------------------------------- */
   @media (max-width: 960px) {
-    .brand-copy small {
-      display: none;
-    }
     .hero {
       grid-template-columns: 1fr;
     }
@@ -1305,9 +1290,6 @@
     .page-main {
       padding-top: 24px;
       padding-bottom: 40px;
-    }
-    .hero-lede {
-      font-size: var(--fs-base);
     }
     .hero-actions .ui-button {
       flex: 1 1 auto;
