@@ -751,6 +751,12 @@
     align-items: center;
     gap: 8px;
   }
+  .hero-aside__summary {
+    margin-top: 14px;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-relaxed);
+  }
 
   /* ---------------------------------------------------------------------------
      Section chrome
@@ -931,32 +937,6 @@
   }
   .focus-card > p {
     color: var(--ink-2);
-  }
-  .focus-principles {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 20px;
-    margin: 20px 0 0;
-    padding: 14px 0 0;
-    border-top: 1px solid var(--border);
-    list-style: none;
-    color: var(--ink-3);
-    font-family: var(--font-mono);
-    font-size: var(--fs-2xs);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-  .focus-principles li {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .focus-principles li::before {
-    content: '';
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: var(--accent);
   }
   .activity-card {
     padding: 20px;

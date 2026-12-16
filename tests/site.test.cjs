@@ -230,6 +230,20 @@ test('homepage orders writing, projects and now consistently', () => {
   );
 });
 
+test('homepage keeps one next step and a short now summary', () => {
+  const source = read('index.html');
+  const aside = source.match(/<aside class="ui-card hero-aside"[\s\S]*?<\/aside>/)[0];
+  assert.match(aside, /href="#now"/, 'hero aside should link to the now section');
+  assert.doesNotMatch(aside, /ui-definitions/, 'hero aside should not repeat project specs');
+
+  const timeline = source.match(/<ol class="ui-timeline">[\s\S]*?<\/ol>/)[0];
+  const done = (timeline.match(/data-state="done"/g) || []).length;
+  assert.equal((timeline.match(/data-state="next"/g) || []).length, 0, 'next step lives in the focus card');
+  const activity = source.match(/<article class="ui-card activity-card"[\s\S]*?<\/article>/)[0];
+  assert.match(activity, new RegExp(`${String(done).padStart(2, '0')} done`), 'timeline count drifted');
+  assert.match(source, /<article class="ui-card focus-card">[\s\S]*?下一步[\s\S]*?<\/article>/);
+});
+
 test('every page applies a stored theme before first paint', () => {
   const snippets = new Set();
 

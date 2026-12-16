@@ -165,28 +165,19 @@
         <aside class="ui-card hero-aside" aria-labelledby="aside-title">
           <div class="ui-card__head">
             <h2 class="ui-card__title" id="aside-title">
-              <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>这个空间
+              <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>此刻
             </h2>
             <span class="ui-card__note mono" lang="en">updated 2026.12</span>
           </div>
-          <dl class="ui-definitions">
-            <div>
-              <dt>内容</dt>
-              <dd>文章 · 项目 · 近况</dd>
-            </div>
-            <div>
-              <dt>技术</dt>
-              <dd>HTML / CSS / JS</dd>
-            </div>
-            <div>
-              <dt>发布</dt>
-              <dd>GitHub Pages</dd>
-            </div>
-            <div>
-              <dt>源码</dt>
-              <dd>ziangdotz.github.io</dd>
-            </div>
-          </dl>
+          <p class="hero-aside__summary">
+            在整理内容边界：文章写思考，项目放作品，近况说当下。下一步是作品详情页。
+          </p>
+          <div class="ui-card__footer">
+            <a class="ui-text-link" href="#now"
+              >查看近况<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                <use href="#icon-arrow-right"></use></svg
+            ></a>
+          </div>
         </aside>
       </section>
 
@@ -335,20 +326,17 @@
 
         <div class="now-layout">
           <article class="ui-card focus-card">
-            <p class="ui-label">当前专注</p>
-            <h3>构建一个简单、真诚的个人空间。</h3>
-            <p>不堆砌内容，专注于清晰的表达、舒适的阅读与可靠的细节。</p>
-            <ul class="focus-principles" aria-label="构建原则" lang="en">
-              <li>clarity</li>
-              <li>lightweight</li>
-              <li>iteration</li>
-            </ul>
+            <p class="ui-label">2026.12 · 最近在做</p>
+            <h3>收拢内容结构，准备补作品详情页。</h3>
+            <p>
+              先让首页的文章、项目与近况各自说清自己的事，再把项目拆成独立详情页——这就是下一步。
+            </p>
           </article>
 
           <article class="ui-card activity-card" aria-labelledby="activity-title">
             <div class="ui-card__head">
               <h3 class="ui-card__title" id="activity-title">开发记录</h3>
-              <span class="ui-card__note mono" lang="en">04 done · 01 next</span>
+              <span class="ui-card__note mono" lang="en">04 done</span>
             </div>
             <ol class="ui-timeline">
               <li class="ui-timeline__item" data-state="done">
@@ -388,14 +376,6 @@
                   ><span class="ui-timeline__detail">把工程取舍与设计变量写成可复用的笔记</span>
                 </div>
                 <span class="ui-timeline__meta" lang="en">done</span>
-              </li>
-              <li class="ui-timeline__item" data-state="next">
-                <span class="ui-timeline__marker" aria-hidden="true"></span>
-                <div>
-                  <span class="ui-timeline__title">补充作品详情页</span
-                  ><span class="ui-timeline__detail">让真实的项目与思考成为空间的主角</span>
-                </div>
-                <span class="ui-timeline__meta" lang="en">next</span>
               </li>
             </ol>
           </article>

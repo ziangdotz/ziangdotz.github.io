@@ -65,7 +65,8 @@ kicker: Design / tokens
 
 - **文章**：首页 `.post-list` 由 `npm run sync` 生成，不要手改；写作计划编辑 `.writing-next` 段落
 - **项目**：编辑 `index.html` 的 `#projects` 区块（`project-card` 与 `project-spec`）
-- **近况**：编辑 `index.html` 的 `#now` 区块；开发记录的完成数 `04 done · 01 next` 与列表项数量保持一致
+- **近况**：编辑 `index.html` 的 `#now` 区块；「最近在做」卡片是唯一的下一步，开发记录只保留已完成项，完成数 `04 done` 与列表项数量保持一致
+- **Hero 侧栏**：`.hero-aside` 是近况的一句话摘要，改动近况时同步更新，避免与 `#now` 逐字重复
 
 ## 共享布局
 
