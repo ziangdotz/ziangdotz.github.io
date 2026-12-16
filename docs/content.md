@@ -59,11 +59,13 @@ kicker: Design / tokens
 `scripts/lib/articles.cjs` 里的 `SITE_UPDATED` 改成当天日期并运行 `npm run sync`，
 `sitemap.xml` 与 `feed.xml` 的更新时间会随之更新。
 
-## 修改项目或近况
+## 修改文章区块、项目或近况
 
+首页区块顺序为 **文章 → 项目 → 近况**，顶部导航与 `data-section` 保持同一顺序。
+
+- **文章**：首页 `.post-list` 由 `npm run sync` 生成，不要手改；写作计划编辑 `.writing-next` 段落
 - **项目**：编辑 `index.html` 的 `#projects` 区块（`project-card` 与 `project-spec`）
 - **近况**：编辑 `index.html` 的 `#now` 区块；开发记录的完成数 `04 done · 01 next` 与列表项数量保持一致
-- **写作计划**：编辑 `.writing-next` 段落
 
 ## 共享布局
 

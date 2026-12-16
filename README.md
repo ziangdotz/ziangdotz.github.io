@@ -42,7 +42,7 @@ npx serve .
 
 ```text
 .
-├── index.html                  # 首页：概览 / 项目 / 文章 / 近况
+├── index.html                  # 首页：概览 / 文章 / 项目 / 近况
 ├── 404.html                    # 404 页面（全部使用根绝对路径）
 ├── writing/                    # 文章，每篇顶部带 article-meta 注释
 ├── templates/article.html      # 新文章模板（由 npm run new 使用）
@@ -71,7 +71,7 @@ npx serve .
 
 ## 修改内容
 
-- **首页内容**：编辑 `index.html` 中 `#projects`、`#writing`、`#now` 三个区块；`.post-list` 内部由 `npm run sync` 维护，不要手改
+- **首页内容**：编辑 `index.html` 中 `#writing`、`#projects`、`#now` 三个区块（页面顺序为文章 → 项目 → 近况）；`.post-list` 内部由 `npm run sync` 维护，不要手改
 - **文章**：`npm run new -- --slug my-post --title "标题"`，编辑正文后运行 `npm run sync`
 - **样式**：编辑 `assets/css/style.css`；token 在 `@layer tokens`，颜色只用 `light-dark()`
 - **交互**：编辑 `assets/js/site.js`

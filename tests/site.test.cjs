@@ -131,6 +131,14 @@ for (const page of pages) {
       );
     }
 
+    const nav = [...source.matchAll(/<nav class="site-nav[\s\S]*?<\/nav>/g)][0][0];
+    const labels = [...nav.matchAll(/data-section="([^"]+)"/g)].map((match) => match[1]);
+    assert.deepEqual(
+      labels,
+      ['overview', 'writing', 'projects', 'now'],
+      `${page}: nav tabs must follow the homepage section order`
+    );
+
     assert.equal(
       (source.match(/aria-current="location"/g) || []).length,
       1,
@@ -185,6 +193,41 @@ test('every page shares one header and footer', () => {
       );
     }
   }
+});
+
+test('homepage orders writing, projects and now consistently', () => {
+  const source = read('index.html');
+
+  const sections = [...source.matchAll(/<section class="content-section" id="([^"]+)"/g)].map(
+    (match) => match[1]
+  );
+  assert.deepEqual(sections, ['writing', 'projects', 'now'], 'section order drifted');
+
+  const indexes = [...source.matchAll(/<span class="section-index">(\d+)<\/span>/g)].map(
+    (match) => match[1]
+  );
+  assert.deepEqual(indexes, ['01', '02', '03'], 'section indexes must follow the visual order');
+
+  const nav = [...source.matchAll(/data-section="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(
+    nav,
+    ['overview', ...sections],
+    'nav tabs must follow the same order as the sections'
+  );
+
+  const actions = [...source.matchAll(/<div class="hero-actions">([\s\S]*?)<\/div>/g)][0][1];
+  const buttons = [...actions.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a\s*>/g)].map((match) =>
+    match[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+  );
+  assert.deepEqual(
+    buttons,
+    ['访问 GitHub （新窗口打开）', '阅读文章', '浏览项目'],
+    'hero action order drifted'
+  );
+  assert.match(
+    actions,
+    /class="ui-button ui-button--primary"[\s\S]*?https:\/\/github\.com\/ziangdotz/
+  );
 });
 
 test('every page applies a stored theme before first paint', () => {

@@ -106,8 +106,8 @@
           <a lang="en" class="is-active" href="#overview" data-section="overview" aria-current="location"
             >overview</a
           >
-          <a lang="en" href="#projects" data-section="projects">projects</a>
           <a lang="en" href="#writing" data-section="writing">writing</a>
+          <a lang="en" href="#projects" data-section="projects">projects</a>
           <a lang="en" href="#now" data-section="now">now</a>
         </nav>
         <div class="header-tools">
@@ -141,24 +141,24 @@
             在这里记录项目实践、技术思考与学习过程。保持好奇，也认真打磨每一个细节。
           </p>
           <div class="hero-actions">
-            <a class="ui-button ui-button--primary" href="#projects"
-              >浏览项目<svg class="ui-icon" aria-hidden="true">
-                <use href="#icon-arrow-right"></use></svg
-            ></a>
-            <a class="ui-button" href="#writing"
-              >阅读文章<svg class="ui-icon" aria-hidden="true">
-                <use href="#icon-arrow-right"></use></svg
-            ></a>
             <a
-              class="ui-button"
+              class="ui-button ui-button--primary"
               href="https://github.com/ziangdotz"
               target="_blank"
               rel="me noopener noreferrer"
               ><svg class="ui-icon" aria-hidden="true"><use href="#icon-github"></use></svg
-              >GitHub<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+              >访问 GitHub<svg class="ui-icon ui-icon--sm" aria-hidden="true">
                 <use href="#icon-arrow-up-right"></use></svg
               ><span class="visually-hidden">（新窗口打开）</span></a
             >
+            <a class="ui-button" href="#writing"
+              >阅读文章<svg class="ui-icon" aria-hidden="true">
+                <use href="#icon-arrow-right"></use></svg
+            ></a>
+            <a class="ui-button" href="#projects"
+              >浏览项目<svg class="ui-icon" aria-hidden="true">
+                <use href="#icon-arrow-right"></use></svg
+            ></a>
           </div>
         </div>
 
@@ -172,7 +172,7 @@
           <dl class="ui-definitions">
             <div>
               <dt>内容</dt>
-              <dd>项目 · 文章 · 近况</dd>
+              <dd>文章 · 项目 · 近况</dd>
             </div>
             <div>
               <dt>技术</dt>
@@ -190,10 +190,53 @@
         </aside>
       </section>
 
-      <section class="content-section" id="projects" aria-labelledby="projects-heading">
+      <section class="content-section" id="writing" aria-labelledby="writing-heading">
         <div class="section-heading">
           <div class="section-title">
             <span class="section-index">01</span>
+            <div>
+              <p class="ui-kicker" lang="en">Notes &amp; writing</p>
+              <h2 id="writing-heading">文章</h2>
+            </div>
+          </div>
+          <p class="section-note">让每一次思考，都有迹可循。</p>
+        </div>
+
+        <div class="post-list">
+          <!-- sync:posts:start -->
+          <article class="post-item">
+            <a class="post-item__link" href="writing/design-tokens.html">
+              <p class="ui-label">设计取舍</p>
+              <h3>一套能撑住深浅色的设计变量</h3>
+              <p class="post-item__excerpt">
+                颜色、字号、行宽与圆角如何收敛到一层 token，让浅色和深色共享同一套结构，而不是两份互相追不上的样式。
+              </p>
+              <p class="post-item__meta">2026.12 · 约 7 分钟</p>
+            </a>
+          </article>
+
+          <article class="post-item">
+            <a class="post-item__link" href="writing/no-build-personal-site.html">
+              <p class="ui-label">工程取舍</p>
+              <h3>为什么这个站点没有构建步骤</h3>
+              <p class="post-item__excerpt">
+                没有打包、没有依赖、没有构建缓存。原生三件套加一个测试脚本，如何撑起一个可以长期维护的个人主页。
+              </p>
+              <p class="post-item__meta">2026.12 · 约 6 分钟</p>
+            </a>
+          </article>
+          <!-- sync:posts:end -->
+        </div>
+
+        <p class="writing-next">
+          <strong>接下来想写：</strong>把这份静态站点的无障碍检查整理成可复用的清单。
+        </p>
+      </section>
+
+      <section class="content-section" id="projects" aria-labelledby="projects-heading">
+        <div class="section-heading">
+          <div class="section-title">
+            <span class="section-index">02</span>
             <div>
               <p class="ui-kicker" lang="en">Selected projects</p>
               <h2 id="projects-heading">项目</h2>
@@ -276,49 +319,6 @@
             </dl>
           </aside>
         </div>
-      </section>
-
-      <section class="content-section" id="writing" aria-labelledby="writing-heading">
-        <div class="section-heading">
-          <div class="section-title">
-            <span class="section-index">02</span>
-            <div>
-              <p class="ui-kicker" lang="en">Notes &amp; writing</p>
-              <h2 id="writing-heading">文章</h2>
-            </div>
-          </div>
-          <p class="section-note">让每一次思考，都有迹可循。</p>
-        </div>
-
-        <div class="post-list">
-          <!-- sync:posts:start -->
-          <article class="post-item">
-            <a class="post-item__link" href="writing/design-tokens.html">
-              <p class="ui-label">设计取舍</p>
-              <h3>一套能撑住深浅色的设计变量</h3>
-              <p class="post-item__excerpt">
-                颜色、字号、行宽与圆角如何收敛到一层 token，让浅色和深色共享同一套结构，而不是两份互相追不上的样式。
-              </p>
-              <p class="post-item__meta">2026.12 · 约 7 分钟</p>
-            </a>
-          </article>
-
-          <article class="post-item">
-            <a class="post-item__link" href="writing/no-build-personal-site.html">
-              <p class="ui-label">工程取舍</p>
-              <h3>为什么这个站点没有构建步骤</h3>
-              <p class="post-item__excerpt">
-                没有打包、没有依赖、没有构建缓存。原生三件套加一个测试脚本，如何撑起一个可以长期维护的个人主页。
-              </p>
-              <p class="post-item__meta">2026.12 · 约 6 分钟</p>
-            </a>
-          </article>
-          <!-- sync:posts:end -->
-        </div>
-
-        <p class="writing-next">
-          <strong>接下来想写：</strong>把这份静态站点的无障碍检查整理成可复用的清单。
-        </p>
       </section>
 
       <section class="content-section" id="now" aria-labelledby="now-heading">
