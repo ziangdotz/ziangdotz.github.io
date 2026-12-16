@@ -1,12 +1,29 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { existsSync, readFileSync, readdirSync } = require('node:fs');
-const { dirname, join, resolve, relative } = require('node:path');
+const { existsSync, readFileSync, readdirSync, statSync } = require('node:fs');
+const { dirname, join, resolve } = require('node:path');
 
 const root = join(__dirname, '..');
-const pages = ['index.html', '404.html', 'writing/no-build-personal-site.html', 'writing/design-tokens.html'];
 
 const read = (file) => readFileSync(join(root, file), 'utf8');
+
+/** Every HTML page in the repository, skipping dot folders and dependencies. */
+function walk(directory) {
+  const entries = readdirSync(join(root, directory), { withFileTypes: true });
+  const found = [];
+
+  for (const entry of entries) {
+    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    const path = directory ? `${directory}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) found.push(...walk(path));
+    else if (entry.name.endsWith('.html')) found.push(path);
+  }
+  return found.sort();
+}
+
+/* Discovered, not listed: a new article is covered the moment it exists. */
+const pages = walk('');
+const indexable = pages.filter((page) => page !== '404.html');
 
 /** Collect every local reference from a page and assert the target exists. */
 function checkLocalReferences(page) {
@@ -92,6 +109,110 @@ for (const page of pages) {
   });
 }
 
+/* ---------------------------------------------------------------------------
+   Shared layout
+   --------------------------------------------------------------------------- */
+
+/** Pull one chrome region out of a page. */
+function chrome(source, tag, className) {
+  const match = source.match(new RegExp(`<${tag} class="${className}">[\\s\\S]*?</${tag}>`));
+  assert.ok(match, `missing <${tag} class="${className}">`);
+  return match[0];
+}
+
+/**
+ * Compare structure and copy, not destinations: hrefs legitimately differ by
+ * directory depth and by which tab is current, and both are already covered
+ * by the link and navigation tests above.
+ */
+function normalizeChrome(block) {
+  return block
+    .replace(/\s(?:href|data-section|aria-current)="[^"]*"/g, '')
+    .replace(/\sclass="([^"]*)"/g, (_, value) => {
+      const classes = value.replace(/\bis-active\b/g, '').trim();
+      return classes ? ` class="${classes}"` : '';
+    })
+    .replace(/\s+/g, ' ')
+    .replace(/\s+>/g, '>')
+    .replace(/<\s+/g, '<')
+    .trim();
+}
+
+test('every page shares one header and footer', () => {
+  const reference = read('index.html');
+
+  for (const [tag, className] of [
+    ['header', 'site-header'],
+    ['footer', 'ui-container site-footer'],
+  ]) {
+    const expected = normalizeChrome(chrome(reference, tag, className));
+
+    for (const page of pages) {
+      assert.equal(
+        normalizeChrome(chrome(read(page), tag, className)),
+        expected,
+        `${page}: <${tag}> drifted from the shared layout`
+      );
+    }
+  }
+});
+
+test('every page applies a stored theme before first paint', () => {
+  const snippets = new Set();
+
+  for (const page of pages) {
+    const source = read(page);
+    const match = source.match(/<script data-theme-bootstrap>([\s\S]*?)<\/script>/);
+    assert.ok(match, `${page}: missing the inline theme bootstrap`);
+    snippets.add(match[1].replace(/\s+/g, ' ').trim());
+
+    assert.ok(
+      source.indexOf('data-theme-bootstrap') < source.indexOf('rel="stylesheet"'),
+      `${page}: the theme bootstrap must run before the stylesheet`
+    );
+    assert.match(
+      source,
+      /<script src="[^"]*assets\/js\/site\.js" defer><\/script>/,
+      `${page}: site.js must be deferred so it never blocks parsing`
+    );
+  }
+
+  assert.equal(snippets.size, 1, 'the inline theme bootstrap differs between pages');
+});
+
+test('every indexable page carries the full share metadata', () => {
+  const required = [
+    ['property', 'og:type'],
+    ['property', 'og:site_name'],
+    ['property', 'og:locale'],
+    ['property', 'og:title'],
+    ['property', 'og:description'],
+    ['property', 'og:url'],
+    ['property', 'og:image'],
+    ['property', 'og:image:width'],
+    ['property', 'og:image:height'],
+    ['property', 'og:image:alt'],
+    ['name', 'twitter:card'],
+    ['name', 'twitter:title'],
+    ['name', 'twitter:description'],
+    ['name', 'twitter:image'],
+  ];
+
+  for (const page of indexable) {
+    const source = read(page);
+
+    for (const [attribute, value] of required) {
+      assert.match(
+        source,
+        new RegExp(`<meta\\s+${attribute}="${value}"\\s+content="[^"]+"`),
+        `${page}: missing ${value}`
+      );
+    }
+
+    assert.match(source, /<link rel="canonical" href="https:\/\//, `${page}: missing canonical`);
+  }
+});
+
 test('stylesheets reference only existing files', () => {
   const files = ['assets/css/style.css'];
   const pattern = /url\(\s*['"]?([^'")]+)['"]?\s*\)/g;
@@ -141,20 +262,7 @@ test('every page with content is listed in the sitemap', () => {
     )
   );
 
-  const walk = (directory) => {
-    const entries = readdirSync(join(root, directory), { withFileTypes: true });
-    const found = [];
-
-    for (const entry of entries) {
-      if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
-      const path = directory ? `${directory}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) found.push(...walk(path));
-      else if (entry.name.endsWith('.html') && entry.name !== '404.html') found.push(path);
-    }
-    return found;
-  };
-
-  for (const page of walk('')) {
+  for (const page of indexable) {
     assert.ok(listed.has(page), `${page} is missing from sitemap.xml`);
   }
 });
@@ -219,6 +327,49 @@ test('pages do not hardcode font sizes outside the token scale', () => {
 
   for (const size of sizes) {
     assert.ok(allowed.has(size), `font-size "${size}" bypasses the type scale`);
+  }
+});
+
+test('the palette is defined once and resolved by light-dark()', () => {
+  const source = read('assets/css/style.css');
+  assert.match(source, /color-scheme: light dark;/, 'the root must follow the system by default');
+  assert.match(source, /--bg: light-dark\(/, 'colors must resolve through light-dark()');
+  assert.doesNotMatch(
+    source,
+    /prefers-color-scheme: dark/,
+    'a second dark palette would drift; keep it in light-dark()'
+  );
+});
+
+test('the custom font stays inside its budget', () => {
+  const bytes = statSync(join(root, 'assets/fonts/InterVariable.woff2')).size;
+  assert.ok(bytes <= 80 * 1024, `font is ${Math.round(bytes / 1024)} KB, over the 80 KB budget`);
+  assert.match(read('assets/css/style.css'), /unicode-range:/, 'the font must declare a subset range');
+});
+
+test('the font subset covers every Latin character the pages use', () => {
+  const declaration = read('assets/css/style.css').match(/unicode-range:([^;]+);/);
+  assert.ok(declaration, '@font-face must declare unicode-range');
+
+  const ranges = [...declaration[1].matchAll(/U\+([0-9A-Fa-f]+)(?:-([0-9A-Fa-f]+))?/g)].map(
+    ([, from, to]) => [parseInt(from, 16), parseInt(to ?? from, 16)]
+  );
+  const covered = (code) => ranges.some(([from, to]) => code >= from && code <= to);
+
+  /* Only the blocks the subset claims to own: CJK and emoji still fall back. */
+  const typographic = (code) =>
+    code <= 0x00ff ||
+    (code >= 0x2000 && code <= 0x206f) ||
+    (code >= 0x2100 && code <= 0x214f) ||
+    (code >= 0x2190 && code <= 0x21ff) ||
+    (code >= 0x2200 && code <= 0x22ff);
+
+  for (const page of pages) {
+    for (const char of new Set(read(page))) {
+      const code = char.codePointAt(0);
+      if (!typographic(code)) continue;
+      assert.ok(covered(code), `${page}: U+${code.toString(16).toUpperCase()} falls outside the subset`);
+    }
   }
 });
 

@@ -4,28 +4,44 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  /* Latin subset only: CJK falls through to the system stack by design. */
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+2074, U+20AC, U+2122, U+2190-21FF, U+2212, U+2215, U+2264-2265, U+FEFF, U+FFFD;
 }
 
 /* ---------------------------------------------------------------------------
    Tokens
+
+   One palette, resolved by light-dark(): the used color-scheme decides which
+   side wins. An explicit [data-theme] therefore only has to set color-scheme,
+   and the no-JS case follows the system without a duplicated dark block.
+
+   Baseline: color-scheme / light-dark() need a 2024+ engine. Older engines
+   fall back to a plain white page with black text, which stays readable.
    --------------------------------------------------------------------------- */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #f6f6f3;
-  --surface-3: #eeeee9;
-  --border: #d9d9d3;
-  --border-strong: #b5b5ae;
-  --ink: #101010;
-  --ink-2: #4d4d48;
-  --ink-3: #6a6a64;
-  --accent: #1f66bd;
-  --accent-hover: #164e94;
-  --accent-contrast: #ffffff;
-  --accent-soft: #e9f1fb;
-  --shadow-card: none;
+  --bg: light-dark(#ffffff, #0f0f0f);
+  --surface: light-dark(#ffffff, #1b1b1b);
+  --surface-2: light-dark(#f6f6f3, #232322);
+  --surface-3: light-dark(#eeeee9, #2c2c2a);
+  --border: light-dark(#d9d9d3, #35352f);
+  --border-strong: light-dark(#b5b5ae, #56564e);
+  --ink: light-dark(#101010, #f1f1ef);
+  --ink-2: light-dark(#4d4d48, #b7b7b3);
+  --ink-3: light-dark(#6a6a64, #94948f);
+  --accent: light-dark(#1f66bd, #6aa9f0);
+  --accent-hover: light-dark(#164e94, #96c3f6);
+  --accent-contrast: light-dark(#ffffff, #0f0f0f);
+  --accent-soft: light-dark(#e9f1fb, #17283c);
+
+  /* Light stays flat by design: transparent layers draw nothing, so one
+     declaration covers both themes without an override block. */
+  --shadow-card:
+    0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.04)),
+    0 12px 32px -16px light-dark(transparent, rgb(0 0 0 / 0.75));
 
   --font-sans:
     'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', 'PingFang SC',
@@ -56,45 +72,12 @@
   --measure: 34em;
 }
 
+/* The storage-backed choice only redirects color-scheme; every color follows. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
 :root[data-theme='dark'] {
   color-scheme: dark;
-
-  --bg: #0f0f0f;
-  --surface: #1b1b1b;
-  --surface-2: #232322;
-  --surface-3: #2c2c2a;
-  --border: #35352f;
-  --border-strong: #56564e;
-  --ink: #f1f1ef;
-  --ink-2: #b7b7b3;
-  --ink-3: #94948f;
-  --accent: #6aa9f0;
-  --accent-hover: #96c3f6;
-  --accent-contrast: #0f0f0f;
-  --accent-soft: #17283c;
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.75);
-}
-
-/* No-JS fallback: follow the system when no explicit choice is stored. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-
-    --bg: #0f0f0f;
-    --surface: #1b1b1b;
-    --surface-2: #232322;
-    --surface-3: #2c2c2a;
-    --border: #35352f;
-    --border-strong: #56564e;
-    --ink: #f1f1ef;
-    --ink-2: #b7b7b3;
-    --ink-3: #94948f;
-    --accent: #6aa9f0;
-    --accent-hover: #96c3f6;
-    --accent-contrast: #0f0f0f;
-    --accent-soft: #17283c;
-    --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.75);
-  }
 }
 
 /* ---------------------------------------------------------------------------

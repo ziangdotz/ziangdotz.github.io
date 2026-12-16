@@ -4,7 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
-    <script src="assets/js/site.js"></script>
+    <script data-theme-bootstrap>
+      /* Theme, resolved before first paint. Keep identical on every page. */
+      (() => {
+        let stored = null;
+        try {
+          stored = localStorage.getItem('site-theme');
+        } catch {
+          /* No storage: fall back to the system preference. */
+        }
+        const dark =
+          stored === 'dark' ||
+          (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = dark ? '#0f0f0f' : '#ffffff';
+      })();
+    </script>
+    <script src="assets/js/site.js" defer></script>
     <title>页面未找到 · ziangdotz</title>
     <meta name="description" content="请求的页面不存在。返回 ziangdotz 的个人主页继续浏览。" />
     <meta name="author" content="ziangdotz" />
@@ -28,6 +45,7 @@
 
     <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
+      <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="m6 10 6-6 6 6M12 4v16" /></symbol>
       <symbol id="icon-sun" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="4" />
         <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
@@ -45,6 +63,12 @@
             ><strong>ziangdotz</strong><small>personal workspace</small></span
           >
         </a>
+        <nav class="site-nav ui-tabs" aria-label="站内导航">
+          <a href="index.html">overview</a>
+          <a href="index.html#projects">projects</a>
+          <a href="index.html#writing">writing</a>
+          <a href="index.html#now">now</a>
+        </nav>
         <div class="header-tools">
           <button
             class="ui-icon-button theme-toggle"
@@ -95,14 +119,21 @@
 
     <footer class="ui-container site-footer">
       <div>
-        <a class="footer-brand" href="index.html">ziangdotz<span aria-hidden="true">.</span></a
+        <a class="footer-brand" href="index.html"
+          >ziangdotz<span aria-hidden="true">.</span></a
         ><span class="footer-tagline">保持好奇，持续构建。</span>
       </div>
       <nav class="footer-links" aria-label="页脚导航">
-        <a href="index.html">首页</a>
+        <a href="index.html#writing">文章</a>
+        <a href="https://github.com/ziangdotz" target="_blank" rel="me noopener noreferrer"
+          >GitHub<span class="visually-hidden">（新窗口打开）</span></a
+        >
       </nav>
       <p class="copyright">© <span data-current-year>2026</span> · GitHub Pages</p>
-      <a class="back-to-top" href="#content">回到顶部</a>
+      <a class="back-to-top" href="#content"
+        >回到顶部<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+          <use href="#icon-arrow-up"></use></svg
+      ></a>
     </footer>
   </body>
 </html>

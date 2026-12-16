@@ -4,7 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
-    <script src="../assets/js/site.js"></script>
+    <script data-theme-bootstrap>
+      /* Theme, resolved before first paint. Keep identical on every page. */
+      (() => {
+        let stored = null;
+        try {
+          stored = localStorage.getItem('site-theme');
+        } catch {
+          /* No storage: fall back to the system preference. */
+        }
+        const dark =
+          stored === 'dark' ||
+          (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = dark ? '#0f0f0f' : '#ffffff';
+      })();
+    </script>
+    <script src="../assets/js/site.js" defer></script>
     <title>一套能撑住深浅色的设计变量 · ziangdotz</title>
     <meta
       name="description"
@@ -26,7 +43,14 @@
     <meta property="og:image" content="https://ziangdotz.github.io/assets/img/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ziangdotz 个人主页预览图" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="一套能撑住深浅色的设计变量" />
+    <meta
+      name="twitter:description"
+      content="把颜色、字号、行宽与圆角收敛到一层 token，让浅色与深色共享同一套结构。"
+    />
+    <meta name="twitter:image" content="https://ziangdotz.github.io/assets/img/og-image.png" />
 
     <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="../assets/img/favicon-16.png" sizes="16x16" type="image/png" />
@@ -55,6 +79,7 @@
     <a class="skip-link" href="#content">跳到主要内容</a>
 
     <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="m6 10 6-6 6 6M12 4v16" /></symbol>
       <symbol id="icon-sun" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="4" />
         <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
@@ -119,7 +144,8 @@
           </p>
           <p>
             解决办法并不复杂：把可变的量全部提到最上层，让结构层完全不认识具体颜色。这个站点只有一层
-            <code>:root</code> 变量，加上一个 <code>[data-theme='dark']</code> 覆盖块。
+            <code>:root</code> 变量，每个颜色写成 <code>light-dark(浅色, 深色)</code>，由
+            <code>color-scheme</code> 决定取哪一边——深色版没有第二份变量。
           </p>
 
           <h2>先分层，再取值</h2>
@@ -230,7 +256,10 @@
         >
       </nav>
       <p class="copyright">© <span data-current-year>2026</span> · GitHub Pages</p>
-      <a class="back-to-top" href="#content">回到顶部</a>
+      <a class="back-to-top" href="#content"
+        >回到顶部<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+          <use href="#icon-arrow-up"></use></svg
+      ></a>
     </footer>
   </body>
 </html>

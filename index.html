@@ -4,7 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
-    <script src="assets/js/site.js"></script>
+    <script data-theme-bootstrap>
+      /* Theme, resolved before first paint. Keep identical on every page. */
+      (() => {
+        let stored = null;
+        try {
+          stored = localStorage.getItem('site-theme');
+        } catch {
+          /* No storage: fall back to the system preference. */
+        }
+        const dark =
+          stored === 'dark' ||
+          (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = dark ? '#0f0f0f' : '#ffffff';
+      })();
+    </script>
+    <script src="assets/js/site.js" defer></script>
     <title>ziangdotz · 个人项目与知识空间</title>
     <meta name="description" content="ziangdotz 的个人主页，记录项目实践、技术思考与学习过程。" />
     <meta name="author" content="ziangdotz" />
@@ -390,7 +407,7 @@
         >
       </nav>
       <p class="copyright">© <span data-current-year>2026</span> · GitHub Pages</p>
-      <a class="back-to-top" href="#overview"
+      <a class="back-to-top" href="#content"
         >回到顶部<svg class="ui-icon ui-icon--sm" aria-hidden="true">
           <use href="#icon-arrow-up"></use></svg
       ></a>
