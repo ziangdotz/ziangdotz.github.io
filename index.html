@@ -331,41 +331,28 @@
             <!-- sync:explore:start -->
             <a
               class="explore-item is-active"
-              id="explore-typography-tab"
-              href="explore/typography.html"
+              id="explore-pelican-bicycle-tab"
+              href="explore/pelican-bicycle.html"
               role="tab"
-              aria-controls="explore-typography-panel"
+              aria-controls="explore-pelican-bicycle-panel"
               aria-selected="true"
-              data-explore-target="explore-typography"
+              data-explore-target="explore-pelican-bicycle"
             >
-              <span class="ui-label">排版</span>
-              <span class="explore-item__title">中文与拉丁字体混排</span>
+              <span class="ui-label">模型</span>
+              <span class="explore-item__title">鹈鹕自行车：模型对比</span>
               <span class="explore-item__meta">2026.12</span>
             </a>
             <a
               class="explore-item"
-              id="explore-motion-tab"
-              href="explore/motion.html"
+              id="explore-useless-blank-page-tab"
+              href="explore/useless-blank-page.html"
               role="tab"
-              aria-controls="explore-motion-panel"
+              aria-controls="explore-useless-blank-page-panel"
               aria-selected="false"
-              data-explore-target="explore-motion"
+              data-explore-target="explore-useless-blank-page"
             >
-              <span class="ui-label">交互</span>
-              <span class="explore-item__title">动效克制：什么时候该不动</span>
-              <span class="explore-item__meta">2026.12</span>
-            </a>
-            <a
-              class="explore-item"
-              id="explore-tooling-tab"
-              href="explore/tooling.html"
-              role="tab"
-              aria-controls="explore-tooling-panel"
-              aria-selected="false"
-              data-explore-target="explore-tooling"
-            >
-              <span class="ui-label">工程</span>
-              <span class="explore-item__title">用脚本守住内容同步</span>
+              <span class="ui-label">实验</span>
+              <span class="explore-item__title">无用空白页面</span>
               <span class="explore-item__meta">2026.12</span>
             </a>
             <!-- sync:explore:end -->
@@ -375,22 +362,23 @@
             <!-- sync:explore-preview:start -->
             <article
               class="ui-card explore-panel"
-              id="explore-typography-panel"
+              id="explore-pelican-bicycle-panel"
               role="tabpanel"
-              aria-labelledby="explore-typography-tab"
-              data-explore-panel="explore-typography"
+              aria-labelledby="explore-pelican-bicycle-tab"
+              data-explore-panel="explore-pelican-bicycle"
             >
-              <p class="ui-kicker" lang="en">Explore / typography</p>
-              <h3>中文与拉丁字体混排</h3>
-              <p class="explore-panel__summary">让 Inter 只负责拉丁字符，中文交还给系统字体栈，在同一行里保持节奏一致。</p>
+              <p class="ui-kicker" lang="en">Explore / pelican</p>
+              <h3>鹈鹕自行车：模型对比</h3>
+              <p class="explore-panel__summary">让不同模型画同一只骑自行车的鹈鹕，看看它们各自把哪些细节当真了。</p>
               <ul class="explore-panel__outline">
-                <li>为什么只保留拉丁子集</li>
-                <li>行高与字号的配合</li>
+                <li>看什么</li>
+                <li>模型对比</li>
+                <li>几个共同点</li>
                 <li>下一处想试的</li>
               </ul>
               <div class="ui-card__footer explore-panel__footer">
                 <span class="explore-panel__meta">2026.12 · 预览</span>
-                <a class="ui-text-link" href="explore/typography.html"
+                <a class="ui-text-link" href="explore/pelican-bicycle.html"
                   >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
                     <use href="#icon-arrow-right"></use></svg
                 ></a>
@@ -398,45 +386,22 @@
             </article>
             <article
               class="ui-card explore-panel"
-              id="explore-motion-panel"
+              id="explore-useless-blank-page-panel"
               role="tabpanel"
-              aria-labelledby="explore-motion-tab"
-              data-explore-panel="explore-motion" hidden
+              aria-labelledby="explore-useless-blank-page-tab"
+              data-explore-panel="explore-useless-blank-page" hidden
             >
-              <p class="ui-kicker" lang="en">Explore / motion</p>
-              <h3>动效克制：什么时候该不动</h3>
-              <p class="explore-panel__summary">过渡只用来解释状态变化，不用来表演；尊重系统的减少动效设置。</p>
+              <p class="ui-kicker" lang="en">Explore / blank</p>
+              <h3>无用空白页面</h3>
+              <p class="explore-panel__summary">一个什么都不做的页面：没有内容，没有按钮，也没有目的，只是留一块白。</p>
               <ul class="explore-panel__outline">
-                <li>只改能感知的属性</li>
-                <li>尊重减少动效</li>
+                <li>为什么留一个空页面</li>
+                <li>它不做什么</li>
                 <li>下一处想试的</li>
               </ul>
               <div class="ui-card__footer explore-panel__footer">
                 <span class="explore-panel__meta">2026.12 · 预览</span>
-                <a class="ui-text-link" href="explore/motion.html"
-                  >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
-                    <use href="#icon-arrow-right"></use></svg
-                ></a>
-              </div>
-            </article>
-            <article
-              class="ui-card explore-panel"
-              id="explore-tooling-panel"
-              role="tabpanel"
-              aria-labelledby="explore-tooling-tab"
-              data-explore-panel="explore-tooling" hidden
-            >
-              <p class="ui-kicker" lang="en">Explore / tooling</p>
-              <h3>用脚本守住内容同步</h3>
-              <p class="explore-panel__summary">不引入构建工具，只写一个零依赖的 Node 脚本，把元数据派生出的区域保持一致。</p>
-              <ul class="explore-panel__outline">
-                <li>用注释标记边界</li>
-                <li>检查与写入分开</li>
-                <li>下一处想试的</li>
-              </ul>
-              <div class="ui-card__footer explore-panel__footer">
-                <span class="explore-panel__meta">2026.12 · 预览</span>
-                <a class="ui-text-link" href="explore/tooling.html"
+                <a class="ui-text-link" href="explore/useless-blank-page.html"
                   >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
                     <use href="#icon-arrow-right"></use></svg
                 ></a>

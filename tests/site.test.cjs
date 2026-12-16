@@ -238,7 +238,11 @@ test('homepage explore section lists items and previews that match', () => {
 
   const list = source.match(/<div\s+class="explore-list"[\s\S]*?<\/div>/)[0];
   const tabs = [...list.matchAll(/data-explore-target="([^"]+)"/g)].map((match) => match[1]);
-  assert.ok(tabs.length >= 1, 'explore list needs at least one item');
+  assert.deepEqual(
+    tabs,
+    ['explore-pelican-bicycle', 'explore-useless-blank-page'],
+    'explore section should start with the two example pages'
+  );
 
   const panels = [
     ...source.matchAll(/<article\s+class="ui-card explore-panel"[\s\S]*?<\/article>/g),

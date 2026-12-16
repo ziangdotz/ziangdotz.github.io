@@ -75,12 +75,12 @@ kicker: Design / tokens
 
 ```html
 <!-- explore-meta
-title: 中文与拉丁字体混排
-summary: 一句话摘要，会出现在首页探索条目、预览与 meta description 中。
-date: 2026-12-14
+title: 鹈鹕自行车：模型对比
+summary: 让不同模型画同一只骑自行车的鹈鹕，看看它们各自把哪些细节当真了。
+date: 2026-12-15
 updated: 2026-12-16
-kicker: Explore / typography
-tag: 排版
+kicker: Explore / pelican
+tag: 模型
 -->
 ```
 
