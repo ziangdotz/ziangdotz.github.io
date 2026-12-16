@@ -7,38 +7,43 @@
     <script data-theme-bootstrap>
       /* Theme, resolved before first paint. Keep identical on every page. */
       (() => {
-        let stored = null;
+        let stored = 'system';
         try {
-          stored = localStorage.getItem('site-theme');
+          const saved = localStorage.getItem('site-theme');
+          if (saved === 'light' || saved === 'dark' || saved === 'system') stored = saved;
         } catch {
-          /* No storage: fall back to the system preference. */
+          /* No storage: follow the system preference. */
         }
+        const root = document.documentElement;
+        if (stored === 'system') delete root.dataset.theme;
+        else root.dataset.theme = stored;
         const dark =
           stored === 'dark' ||
-          (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          (stored === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.content = dark ? '#0f0f0f' : '#ffffff';
       })();
     </script>
-    <script src="assets/js/site.js" defer></script>
+    <script src="/assets/js/site.js" defer></script>
     <title>页面未找到 · ziangdotz</title>
     <meta name="description" content="请求的页面不存在。返回 ziangdotz 的个人主页继续浏览。" />
     <meta name="author" content="ziangdotz" />
     <meta name="robots" content="noindex" />
 
-    <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png" />
-    <link rel="icon" href="assets/img/favicon-16.png" sizes="16x16" type="image/png" />
-    <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-    <link rel="manifest" href="site.webmanifest" />
+    <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/assets/img/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="alternate" type="application/atom+xml" title="ziangdotz · 文章" href="/feed.xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link
       rel="preload"
-      href="assets/fonts/InterVariable.woff2"
+      href="/assets/fonts/InterVariable.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
   </head>
   <body>
     <a class="skip-link" href="#content">跳到主要内容</a>
@@ -57,17 +62,17 @@
 
     <header class="site-header">
       <div class="ui-container header-inner">
-        <a class="wordmark" href="index.html" aria-label="ziangdotz，返回首页">
+        <a class="wordmark" href="/" aria-label="ziangdotz，返回首页">
           <span class="brand-mark" aria-hidden="true">Z</span>
           <span class="brand-copy"
-            ><strong>ziangdotz</strong><small>personal workspace</small></span
+            ><strong>ziangdotz</strong><small lang="en">personal workspace</small></span
           >
         </a>
         <nav class="site-nav ui-tabs" aria-label="站内导航">
-          <a href="index.html">overview</a>
-          <a href="index.html#projects">projects</a>
-          <a href="index.html#writing">writing</a>
-          <a href="index.html#now">now</a>
+          <a lang="en" href="/">overview</a>
+          <a lang="en" href="/#projects">projects</a>
+          <a lang="en" href="/#writing">writing</a>
+          <a lang="en" href="/#now">now</a>
         </nav>
         <div class="header-tools">
           <button
@@ -91,26 +96,26 @@
 
     <main id="content" class="ui-container page-main notfound-main" tabindex="-1">
       <section class="ui-card notfound-card" aria-labelledby="notfound-title">
-        <p class="ui-kicker">Error / 404</p>
+        <p class="ui-kicker" lang="en">Error / 404</p>
         <h1 id="notfound-title">这个页面不存在。</h1>
         <p class="notfound-description">
           链接可能已被移动、改名，或从未存在。可以返回首页，或从下面的入口继续浏览。
         </p>
         <div class="notfound-actions">
-          <a class="ui-button ui-button--primary" href="index.html"
+          <a class="ui-button ui-button--primary" href="/"
             >返回首页<svg class="ui-icon" aria-hidden="true">
               <use href="#icon-arrow-right"></use></svg
           ></a>
-          <a class="ui-button" href="index.html#projects"
+          <a class="ui-button" href="/#projects"
             >浏览项目<svg class="ui-icon" aria-hidden="true">
               <use href="#icon-arrow-right"></use></svg
           ></a>
         </div>
       </section>
       <nav class="notfound-links" aria-label="常用页面">
-        <a href="index.html#projects">项目</a>
-        <a href="index.html#writing">文章</a>
-        <a href="index.html#now">近况</a>
+        <a href="/#projects">项目</a>
+        <a href="/#writing">文章</a>
+        <a href="/#now">近况</a>
         <a href="https://github.com/ziangdotz" target="_blank" rel="me noopener noreferrer"
           >GitHub<span class="visually-hidden">（新窗口打开）</span></a
         >
@@ -119,12 +124,12 @@
 
     <footer class="ui-container site-footer">
       <div>
-        <a class="footer-brand" href="index.html"
+        <a class="footer-brand" href="/"
           >ziangdotz<span aria-hidden="true">.</span></a
         ><span class="footer-tagline">保持好奇，持续构建。</span>
       </div>
       <nav class="footer-links" aria-label="页脚导航">
-        <a href="index.html#writing">文章</a>
+        <a href="/#writing">文章</a>
         <a href="https://github.com/ziangdotz" target="_blank" rel="me noopener noreferrer"
           >GitHub<span class="visually-hidden">（新窗口打开）</span></a
         >

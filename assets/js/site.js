@@ -1,8 +1,9 @@
-/* Theme, navigation state and small enhancements. Loaded in <head>. */
+/* Theme, navigation state and small enhancements. Loaded with defer. */
 (() => {
   const root = document.documentElement;
   const media = window.matchMedia('(prefers-color-scheme: dark)');
   const storageKey = 'site-theme';
+  const MODES = ['system', 'light', 'dark'];
   let explicit = null;
 
   try {
@@ -12,27 +13,44 @@
     /* Storage may be unavailable; the preference then lasts for this page view. */
   }
 
-  function currentTheme() {
+  function currentMode() {
+    return explicit || 'system';
+  }
+
+  function nextMode() {
+    const index = MODES.indexOf(currentMode());
+    return MODES[(index + 1) % MODES.length];
+  }
+
+  function effectiveTheme() {
     if (explicit) return explicit;
     return media.matches ? 'dark' : 'light';
   }
 
   function applyTheme() {
-    const theme = currentTheme();
-    root.dataset.theme = theme;
+    if (explicit) root.dataset.theme = explicit;
+    else delete root.dataset.theme;
 
+    const theme = effectiveTheme();
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor) themeColor.content = theme === 'dark' ? '#0f0f0f' : '#ffffff';
 
     const toggle = document.getElementById('theme-toggle');
     if (!toggle) return;
     toggle.hidden = false;
-    const label = theme === 'dark' ? '切换到浅色主题' : '切换到深色主题';
+    const mode = currentMode();
+    toggle.dataset.mode = mode;
+    const label =
+      mode === 'system'
+        ? '当前跟随系统，切换到浅色主题'
+        : mode === 'light'
+          ? '当前浅色主题，切换到深色主题'
+          : '当前深色主题，切换到跟随系统';
     toggle.setAttribute('aria-label', label);
     toggle.setAttribute('title', label);
   }
 
-  /* Apply before first paint so a stored theme never flashes. */
+  /* The inline bootstrap already set the theme before first paint; sync the UI. */
   applyTheme();
 
   media.addEventListener('change', () => {
@@ -125,10 +143,12 @@
     const toggle = document.getElementById('theme-toggle');
     if (toggle) {
       toggle.addEventListener('click', () => {
-        explicit = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        const next = nextMode();
+        explicit = next === 'system' ? null : next;
         applyTheme();
         try {
-          window.localStorage.setItem(storageKey, explicit);
+          if (explicit) window.localStorage.setItem(storageKey, explicit);
+          else window.localStorage.removeItem(storageKey);
         } catch {
           /* The selected theme still works without persistence. */
         }

@@ -6,6 +6,9 @@
   "homepage": "https://ziangdotz.github.io",
   "scripts": {
     "serve": "python -m http.server 8000",
+    "new": "node scripts/new.cjs",
+    "sync": "node scripts/sync.cjs",
+    "check:sync": "node scripts/sync.cjs --check",
     "test": "node --test"
   },
   "engines": {

@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const { existsSync, readFileSync, readdirSync, statSync } = require('node:fs');
 const { dirname, join, resolve } = require('node:path');
 
@@ -13,7 +14,13 @@ function walk(directory) {
   const found = [];
 
   for (const entry of entries) {
-    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    if (
+      entry.name.startsWith('.') ||
+      entry.name === 'node_modules' ||
+      entry.name === 'templates'
+    ) {
+      continue;
+    }
     const path = directory ? `${directory}/${entry.name}` : entry.name;
     if (entry.isDirectory()) found.push(...walk(path));
     else if (entry.name.endsWith('.html')) found.push(path);
@@ -31,12 +38,25 @@ function checkLocalReferences(page) {
   const references = [...source.matchAll(/(?:href|src)="([^"]+)"/g)].map((match) => match[1]);
 
   for (const reference of references) {
-    if (/^(?:[a-z]+:|\/\/|data:|#)/i.test(reference)) continue;
+    if (/^(?:[a-z]+:|\/\/|data:)/i.test(reference)) continue;
 
     const [path, hash] = reference.split('#');
-    if (!path) continue;
 
-    const target = resolve(root, dirname(page), path);
+    /* Same-page anchor: `#id` or a path-less reference on the current file. */
+    if (!path) {
+      if (hash) {
+        assert.ok(
+          new RegExp(`\\bid="${hash}"`).test(source),
+          `${page}: missing same-page anchor #${hash}`
+        );
+      }
+      continue;
+    }
+
+    /* Root-absolute references (used by 404.html) resolve from the site root. */
+    const target = path.startsWith('/')
+      ? resolve(root, `.${path}`)
+      : resolve(root, dirname(page), path);
     assert.ok(existsSync(target), `${page}: missing local file ${reference}`);
 
     if (hash && target.endsWith('.html')) {
@@ -48,6 +68,16 @@ function checkLocalReferences(page) {
     }
   }
 }
+
+test('404.html only uses root-absolute asset and page paths', () => {
+  const source = read('404.html');
+  const references = [...source.matchAll(/(?:href|src)="([^"]+)"/g)].map((match) => match[1]);
+
+  for (const reference of references) {
+    if (/^(?:https?:|\/|#)/i.test(reference)) continue;
+    assert.fail(`404.html: relative reference "${reference}" breaks on nested unknown URLs`);
+  }
+});
 
 for (const page of pages) {
   test(`${page}: local links and assets resolve`, () => {
@@ -320,13 +350,25 @@ test('head metadata links a manifest and structured data', () => {
 
 test('pages do not hardcode font sizes outside the token scale', () => {
   const source = read('assets/css/style.css');
-  const allowed = new Set(['0.88em', '0.1em']);
+  const allowed = new Set(['0.88em']);
   const sizes = [...source.matchAll(/font-size:\s*([^;]+);/g)]
     .map((match) => match[1].trim())
     .filter((value) => !value.startsWith('var(') && !value.includes('clamp(') && !value.includes('calc('));
 
   for (const size of sizes) {
     assert.ok(allowed.has(size), `font-size "${size}" bypasses the type scale`);
+  }
+});
+
+test('line-heights also come from the token scale', () => {
+  const source = read('assets/css/style.css');
+  const allowed = new Set(['inherit', 'normal']);
+  const heights = [...source.matchAll(/line-height:\s*([^;]+);/g)]
+    .map((match) => match[1].trim())
+    .filter((value) => !value.startsWith('var('));
+
+  for (const height of heights) {
+    assert.ok(allowed.has(height), `line-height "${height}" bypasses the line-height scale`);
   }
 });
 
@@ -377,4 +419,181 @@ test('responsive rules keep touch targets large enough', () => {
   const source = read('assets/css/style.css');
   assert.match(source, /@media \(pointer: coarse\)/);
   assert.match(source, /\.ui-text-link,[\s\S]*?min-height: 44px;/);
+});
+
+test('cascade layers are declared in order and every rule lives in one', () => {
+  const source = read('assets/css/style.css');
+  const declaration = source.match(/^@layer\s+([^;]+);/m);
+  assert.ok(declaration, 'stylesheets must declare the layer order up front');
+  const names = declaration[1].split(',').map((name) => name.trim());
+  assert.deepEqual(names, ['tokens', 'base', 'components', 'pages', 'utilities', 'overrides']);
+
+  for (const name of names) {
+    assert.match(source, new RegExp(`^@layer ${name} \\{`, 'm'), `missing @layer ${name}`);
+  }
+  const opened = (source.match(/^@layer [a-z]+ \{/gm) || []).length;
+  assert.equal(opened, names.length, 'every @layer block should be declared once');
+});
+
+test('component layer never hardcodes colors', () => {
+  const source = read('assets/css/style.css');
+  const start = source.indexOf('@layer components {');
+  const end = source.indexOf('@layer pages {');
+  assert.ok(start !== -1 && end > start, 'could not locate the components layer');
+  const block = source.slice(start, end);
+
+  assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b/, 'components must use palette tokens');
+  assert.doesNotMatch(block, /\brgba?\(/, 'components must use palette tokens');
+});
+
+test('color tokens meet the documented contrast contract', () => {
+  const source = read('assets/css/style.css');
+  const tokens = {};
+  for (const match of source.matchAll(/--([a-z0-9-]+):\s*light-dark\(([^)]+)\);/g)) {
+    const [light, dark] = match[2].split(',').map((value) => value.trim());
+    if (/^#[0-9a-f]{6}$/i.test(light) && /^#[0-9a-f]{6}$/i.test(dark)) {
+      tokens[match[1]] = { light, dark };
+    }
+  }
+
+  const luminance = (hex) => {
+    const channels = hex
+      .slice(1)
+      .match(/../g)
+      .map((value) => parseInt(value, 16) / 255)
+      .map((value) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  };
+  const ratio = (a, b) => {
+    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (high + 0.05) / (low + 0.05);
+  };
+
+  for (const theme of ['light', 'dark']) {
+    const at = (name) => {
+      assert.ok(tokens[name], `missing color token --${name}`);
+      return tokens[name][theme];
+    };
+
+    for (const foreground of ['ink', 'ink-2', 'ink-3']) {
+      for (const background of ['bg', 'surface', 'surface-2']) {
+        const value = ratio(at(foreground), at(background));
+        assert.ok(
+          value >= 4.5,
+          `${theme}: --${foreground} on --${background} is ${value.toFixed(2)}:1, below 4.5:1`
+        );
+      }
+    }
+
+    assert.ok(ratio(at('ink'), at('bg')) >= 7, `${theme}: primary text must reach 7:1`);
+    assert.ok(ratio(at('accent'), at('bg')) >= 4.5, `${theme}: accent must reach 4.5:1`);
+    assert.ok(
+      ratio(at('accent-hover'), at('accent-soft')) >= 4.5,
+      `${theme}: accent-hover on accent-soft must reach 4.5:1`
+    );
+
+    const border = ratio(at('border'), at('bg'));
+    assert.ok(
+      border >= 1.3 && border <= 1.6,
+      `${theme}: --border on --bg is ${border.toFixed(2)}:1, outside 1.3–1.6:1`
+    );
+  }
+});
+
+test('generated content matches the article metadata', () => {
+  const output = execFileSync(process.execPath, [join(root, 'scripts/sync.cjs'), '--check'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  assert.match(output, /In sync:/);
+});
+
+test('article front matter and feed agree', () => {
+  const { listArticles } = require(join(root, 'scripts/lib/articles.cjs'));
+  const articles = listArticles();
+  assert.ok(articles.length >= 1);
+
+  const feed = read('feed.xml');
+  for (const article of articles) {
+    assert.match(feed, new RegExp(`<id>${article.url.replace(/[.]/g, '\\.')}</id>`));
+    assert.match(feed, new RegExp(`<link href="${article.url.replace(/[.]/g, '\\.')}"`));
+    const source = read(article.file);
+    assert.match(source, /<!-- sync:meta:start -->/, `${article.file}: missing meta region`);
+  }
+});
+
+test('sitemap lastmod follows article metadata', () => {
+  const { listArticles } = require(join(root, 'scripts/lib/articles.cjs'));
+  const articles = new Map(listArticles().map((article) => [article.file, article]));
+  const sitemap = read('sitemap.xml');
+  const entries = [
+    ...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g),
+  ];
+  assert.ok(entries.length >= 1, 'sitemap entries must declare lastmod');
+
+  for (const [, location, lastmod] of entries) {
+    assert.match(lastmod, /^\d{4}-\d{2}-\d{2}$/, `${location}: malformed lastmod ${lastmod}`);
+    const url = new URL(location);
+    const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    if (file === 'index.html') continue;
+    const article = articles.get(file);
+    assert.ok(article, `${location}: sitemap entry has no article metadata`);
+    assert.equal(lastmod, article.updated, `${location}: lastmod drifted from article-meta`);
+  }
+});
+
+test('article template shares the layout and theme bootstrap', () => {
+  const template = read('templates/article.html');
+  const reference = read('index.html');
+  const boot = (source) => {
+    const match = source.match(/<script data-theme-bootstrap>([\s\S]*?)<\/script>/);
+    assert.ok(match, 'missing inline theme bootstrap');
+    return match[1].replace(/\s+/g, ' ').trim();
+  };
+
+  assert.equal(boot(template), boot(reference), 'template theme bootstrap drifted');
+  for (const [tag, className] of [
+    ['header', 'site-header'],
+    ['footer', 'ui-container site-footer'],
+  ]) {
+    assert.equal(
+      normalizeChrome(chrome(template, tag, className)),
+      normalizeChrome(chrome(reference, tag, className)),
+      `templates/article.html: <${tag}> drifted from the shared layout`
+    );
+  }
+  for (const region of ['meta', 'jsonld', 'header', 'toc']) {
+    assert.match(template, new RegExp(`<!-- sync:${region}:start -->`));
+    assert.match(template, new RegExp(`<!-- sync:${region}:end -->`));
+  }
+});
+
+test('site only talks to its own origins', () => {
+  const allowed = new Set([
+    'ziangdotz.github.io',
+    'github.com',
+    'schema.org',
+    'www.w3.org',
+    'www.sitemaps.org',
+  ]);
+  const files = [...pages, 'assets/css/style.css', 'assets/js/site.js', 'feed.xml', 'sitemap.xml'];
+
+  for (const file of files) {
+    const source = read(file);
+    for (const match of source.matchAll(/https?:\/\/([^/\s"'<>)]+)/g)) {
+      const host = match[1].toLowerCase();
+      assert.ok(
+        allowed.has(host),
+        `${file}: unexpected external origin ${host} (no third-party runtime requests)`
+      );
+    }
+    /* These files ship to the browser: no third-party <script>, <img> or fetch targets. */
+    for (const match of source.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)) {
+      const host = new URL(match[1]).host.toLowerCase();
+      assert.ok(
+        host === 'ziangdotz.github.io' || host === 'github.com',
+        `${file}: runtime asset points at a third-party origin (${host})`
+      );
+    }
+  }
 });

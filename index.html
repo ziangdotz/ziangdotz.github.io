@@ -7,16 +7,19 @@
     <script data-theme-bootstrap>
       /* Theme, resolved before first paint. Keep identical on every page. */
       (() => {
-        let stored = null;
+        let stored = 'system';
         try {
-          stored = localStorage.getItem('site-theme');
+          const saved = localStorage.getItem('site-theme');
+          if (saved === 'light' || saved === 'dark' || saved === 'system') stored = saved;
         } catch {
-          /* No storage: fall back to the system preference. */
+          /* No storage: follow the system preference. */
         }
+        const root = document.documentElement;
+        if (stored === 'system') delete root.dataset.theme;
+        else root.dataset.theme = stored;
         const dark =
           stored === 'dark' ||
-          (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          (stored === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.content = dark ? '#0f0f0f' : '#ffffff';
       })();
@@ -42,11 +45,14 @@
     <meta name="twitter:title" content="ziangdotz · 个人项目与知识空间" />
     <meta name="twitter:description" content="记录项目实践、技术思考与学习过程。" />
     <meta name="twitter:image" content="https://ziangdotz.github.io/assets/img/og-image.png" />
+    <meta name="twitter:image:alt" content="ziangdotz 个人主页预览图" />
 
     <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="assets/img/favicon-16.png" sizes="16x16" type="image/png" />
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
     <link rel="manifest" href="site.webmanifest" />
+    <link rel="alternate" type="application/atom+xml" title="ziangdotz · 文章" href="/feed.xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link
       rel="preload"
       href="assets/fonts/InterVariable.woff2"
@@ -93,16 +99,16 @@
         <a class="wordmark" href="#overview" aria-label="ziangdotz，返回首页">
           <span class="brand-mark" aria-hidden="true">Z</span>
           <span class="brand-copy"
-            ><strong>ziangdotz</strong><small>personal workspace</small></span
+            ><strong>ziangdotz</strong><small lang="en">personal workspace</small></span
           >
         </a>
         <nav class="site-nav ui-tabs" aria-label="站内导航">
-          <a class="is-active" href="#overview" data-section="overview" aria-current="location"
+          <a lang="en" class="is-active" href="#overview" data-section="overview" aria-current="location"
             >overview</a
           >
-          <a href="#projects" data-section="projects">projects</a>
-          <a href="#writing" data-section="writing">writing</a>
-          <a href="#now" data-section="now">now</a>
+          <a lang="en" href="#projects" data-section="projects">projects</a>
+          <a lang="en" href="#writing" data-section="writing">writing</a>
+          <a lang="en" href="#now" data-section="now">now</a>
         </nav>
         <div class="header-tools">
           <button
@@ -127,7 +133,7 @@
     <main id="content" class="ui-container site-main" tabindex="-1">
       <section class="hero" id="overview" aria-labelledby="hero-heading">
         <div class="hero-copy">
-          <p class="ui-kicker">Personal workspace</p>
+          <p class="ui-kicker" lang="en">Personal workspace</p>
           <h1 id="hero-heading">
             你好，我是 <span class="name">ziangdotz</span><span class="accent">.</span>
           </h1>
@@ -161,7 +167,7 @@
             <h2 class="ui-card__title" id="aside-title">
               <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>这个空间
             </h2>
-            <span class="ui-card__note mono">updated 2026.12</span>
+            <span class="ui-card__note mono" lang="en">updated 2026.12</span>
           </div>
           <dl class="ui-definitions">
             <div>
@@ -189,7 +195,7 @@
           <div class="section-title">
             <span class="section-index">01</span>
             <div>
-              <p class="ui-kicker">Selected projects</p>
+              <p class="ui-kicker" lang="en">Selected projects</p>
               <h2 id="projects-heading">项目</h2>
             </div>
           </div>
@@ -200,12 +206,12 @@
           <article class="ui-card project-card">
             <div class="ui-card__head">
               <div class="project-identity">
-                <span class="mono">PROJECT / 001</span>
+                <span class="mono" lang="en">PROJECT / 001</span>
                 <span class="ui-badge ui-badge--accent"
                   ><span class="ui-dot ui-dot--accent" aria-hidden="true"></span>持续迭代</span
                 >
               </div>
-              <span class="ui-card__note mono">public</span>
+              <span class="ui-card__note mono" lang="en">public</span>
             </div>
             <h3>个人主页与知识空间</h3>
             <p class="project-description">
@@ -233,16 +239,16 @@
                   ><span class="visually-hidden">（新窗口打开）</span></a
                 >
               </div>
-              <span class="project-repository mono">ziangdotz/ziangdotz.github.io</span>
+              <span class="project-repository mono" lang="en">ziangdotz/ziangdotz.github.io</span>
             </div>
           </article>
 
           <aside class="ui-card project-spec" aria-labelledby="project-spec-title">
             <div class="ui-card__head">
-              <h3 class="ui-card__title" id="project-spec-title">project.config</h3>
+              <h3 class="ui-card__title" id="project-spec-title" lang="en">project.config</h3>
               <span class="ui-card__note">read-only</span>
             </div>
-            <dl class="ui-definitions ui-definitions--mono">
+            <dl class="ui-definitions ui-definitions--mono" lang="en">
               <div>
                 <dt>type</dt>
                 <dd>static site</dd>
@@ -277,7 +283,7 @@
           <div class="section-title">
             <span class="section-index">02</span>
             <div>
-              <p class="ui-kicker">Notes &amp; writing</p>
+              <p class="ui-kicker" lang="en">Notes &amp; writing</p>
               <h2 id="writing-heading">文章</h2>
             </div>
           </div>
@@ -285,17 +291,7 @@
         </div>
 
         <div class="post-list">
-          <article class="post-item">
-            <a class="post-item__link" href="writing/no-build-personal-site.html">
-              <p class="ui-label">工程取舍</p>
-              <h3>为什么这个站点没有构建步骤</h3>
-              <p class="post-item__excerpt">
-                没有打包、没有依赖、没有构建缓存。原生三件套加一个测试脚本，如何撑起一个可以长期维护的个人主页。
-              </p>
-              <p class="post-item__meta">2026.12 · 约 6 分钟</p>
-            </a>
-          </article>
-
+          <!-- sync:posts:start -->
           <article class="post-item">
             <a class="post-item__link" href="writing/design-tokens.html">
               <p class="ui-label">设计取舍</p>
@@ -306,6 +302,18 @@
               <p class="post-item__meta">2026.12 · 约 7 分钟</p>
             </a>
           </article>
+
+          <article class="post-item">
+            <a class="post-item__link" href="writing/no-build-personal-site.html">
+              <p class="ui-label">工程取舍</p>
+              <h3>为什么这个站点没有构建步骤</h3>
+              <p class="post-item__excerpt">
+                没有打包、没有依赖、没有构建缓存。原生三件套加一个测试脚本，如何撑起一个可以长期维护的个人主页。
+              </p>
+              <p class="post-item__meta">2026.12 · 约 6 分钟</p>
+            </a>
+          </article>
+          <!-- sync:posts:end -->
         </div>
 
         <p class="writing-next">
@@ -318,7 +326,7 @@
           <div class="section-title">
             <span class="section-index">03</span>
             <div>
-              <p class="ui-kicker">Now &amp; next</p>
+              <p class="ui-kicker" lang="en">Now &amp; next</p>
               <h2 id="now-heading">近况</h2>
             </div>
           </div>
@@ -330,7 +338,7 @@
             <p class="ui-label">当前专注</p>
             <h3>构建一个简单、真诚的个人空间。</h3>
             <p>不堆砌内容，专注于清晰的表达、舒适的阅读与可靠的细节。</p>
-            <ul class="focus-principles" aria-label="构建原则">
+            <ul class="focus-principles" aria-label="构建原则" lang="en">
               <li>clarity</li>
               <li>lightweight</li>
               <li>iteration</li>
@@ -340,7 +348,7 @@
           <article class="ui-card activity-card" aria-labelledby="activity-title">
             <div class="ui-card__head">
               <h3 class="ui-card__title" id="activity-title">开发记录</h3>
-              <span class="ui-card__note mono">04 done · 01 next</span>
+              <span class="ui-card__note mono" lang="en">04 done · 01 next</span>
             </div>
             <ol class="ui-timeline">
               <li class="ui-timeline__item" data-state="done">
@@ -351,7 +359,7 @@
                     >统一字号阶梯、行宽与暗色对比度，修正标题层级</span
                   >
                 </div>
-                <span class="ui-timeline__meta">done</span>
+                <span class="ui-timeline__meta" lang="en">done</span>
               </li>
               <li class="ui-timeline__item" data-state="done">
                 <span class="ui-timeline__marker" aria-hidden="true"></span>
@@ -361,7 +369,7 @@
                     >改为位置判定，补齐触控目标与焦点样式</span
                   >
                 </div>
-                <span class="ui-timeline__meta">done</span>
+                <span class="ui-timeline__meta" lang="en">done</span>
               </li>
               <li class="ui-timeline__item" data-state="done">
                 <span class="ui-timeline__marker" aria-hidden="true"></span>
@@ -371,7 +379,7 @@
                     >社交预览图、图标、站点清单与结构化数据</span
                   >
                 </div>
-                <span class="ui-timeline__meta">done</span>
+                <span class="ui-timeline__meta" lang="en">done</span>
               </li>
               <li class="ui-timeline__item" data-state="done">
                 <span class="ui-timeline__marker" aria-hidden="true"></span>
@@ -379,7 +387,7 @@
                   <span class="ui-timeline__title">发布第一篇文章</span
                   ><span class="ui-timeline__detail">把工程取舍与设计变量写成可复用的笔记</span>
                 </div>
-                <span class="ui-timeline__meta">done</span>
+                <span class="ui-timeline__meta" lang="en">done</span>
               </li>
               <li class="ui-timeline__item" data-state="next">
                 <span class="ui-timeline__marker" aria-hidden="true"></span>
@@ -387,7 +395,7 @@
                   <span class="ui-timeline__title">补充作品详情页</span
                   ><span class="ui-timeline__detail">让真实的项目与思考成为空间的主角</span>
                 </div>
-                <span class="ui-timeline__meta">next</span>
+                <span class="ui-timeline__meta" lang="en">next</span>
               </li>
             </ol>
           </article>
