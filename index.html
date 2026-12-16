@@ -108,7 +108,7 @@
           >
           <a lang="en" href="#writing" data-section="writing">writing</a>
           <a lang="en" href="#projects" data-section="projects">projects</a>
-          <a lang="en" href="#now" data-section="now">now</a>
+          <a lang="en" href="#explore" data-section="explore">explore</a>
         </nav>
         <div class="header-tools">
           <button
@@ -170,11 +170,11 @@
             <span class="ui-card__note mono" lang="en">updated 2026.12</span>
           </div>
           <p class="hero-aside__summary">
-            在整理内容边界：文章写思考，项目放作品，近况说当下。下一步是作品详情页。
+            在整理内容边界：文章写思考，项目放作品，探索记录正在试的方向。下一步是作品详情页。
           </p>
           <div class="ui-card__footer">
-            <a class="ui-text-link" href="#now"
-              >查看近况<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+            <a class="ui-text-link" href="#explore"
+              >查看探索<svg class="ui-icon ui-icon--sm" aria-hidden="true">
                 <use href="#icon-arrow-right"></use></svg
             ></a>
           </div>
@@ -312,73 +312,141 @@
         </div>
       </section>
 
-      <section class="content-section" id="now" aria-labelledby="now-heading">
+      <section class="content-section" id="explore" aria-labelledby="explore-heading">
         <div class="section-heading">
           <div class="section-title">
             <span class="section-index">03</span>
             <div>
-              <p class="ui-kicker" lang="en">Now &amp; next</p>
-              <h2 id="now-heading">近况</h2>
+              <p class="ui-kicker" lang="en">Explore &amp; experiments</p>
+              <h2 id="explore-heading">探索</h2>
             </div>
           </div>
-          <p class="section-note">小步迭代，持续向前。</p>
+          <p class="section-note">沿着好奇心的方向，记录正在试的想法。</p>
         </div>
 
-        <div class="now-layout">
-          <article class="ui-card focus-card">
-            <p class="ui-label">2026.12 · 最近在做</p>
-            <h3>收拢内容结构，准备补作品详情页。</h3>
-            <p>
-              先让首页的文章、项目与近况各自说清自己的事，再把项目拆成独立详情页——这就是下一步。
-            </p>
-          </article>
+        <div class="explore-layout">
+          <div
+            class="explore-list"
+            role="tablist"
+            aria-label="探索主题"
+            aria-orientation="vertical"
+          >
+            <!-- sync:explore:start -->
+            <a
+              class="explore-item is-active"
+              id="explore-typography-tab"
+              href="explore/typography.html"
+              role="tab"
+              aria-controls="explore-typography-panel"
+              aria-selected="true"
+              data-explore-target="explore-typography"
+            >
+              <span class="ui-label">排版</span>
+              <span class="explore-item__title">中文与拉丁字体混排</span>
+              <span class="explore-item__meta">2026.12</span>
+            </a>
+            <a
+              class="explore-item"
+              id="explore-motion-tab"
+              href="explore/motion.html"
+              role="tab"
+              aria-controls="explore-motion-panel"
+              aria-selected="false"
+              data-explore-target="explore-motion"
+            >
+              <span class="ui-label">交互</span>
+              <span class="explore-item__title">动效克制：什么时候该不动</span>
+              <span class="explore-item__meta">2026.12</span>
+            </a>
+            <a
+              class="explore-item"
+              id="explore-tooling-tab"
+              href="explore/tooling.html"
+              role="tab"
+              aria-controls="explore-tooling-panel"
+              aria-selected="false"
+              data-explore-target="explore-tooling"
+            >
+              <span class="ui-label">工程</span>
+              <span class="explore-item__title">用脚本守住内容同步</span>
+              <span class="explore-item__meta">2026.12</span>
+            </a>
+            <!-- sync:explore:end -->
+          </div>
 
-          <article class="ui-card activity-card" aria-labelledby="activity-title">
-            <div class="ui-card__head">
-              <h3 class="ui-card__title" id="activity-title">开发记录</h3>
-              <span class="ui-card__note mono" lang="en">04 done</span>
-            </div>
-            <ol class="ui-timeline">
-              <li class="ui-timeline__item" data-state="done">
-                <span class="ui-timeline__marker" aria-hidden="true"></span>
-                <div>
-                  <span class="ui-timeline__title">重建视觉系统</span
-                  ><span class="ui-timeline__detail"
-                    >统一字号阶梯、行宽与暗色对比度，修正标题层级</span
-                  >
-                </div>
-                <span class="ui-timeline__meta" lang="en">done</span>
-              </li>
-              <li class="ui-timeline__item" data-state="done">
-                <span class="ui-timeline__marker" aria-hidden="true"></span>
-                <div>
-                  <span class="ui-timeline__title">导航高亮与键盘可达性</span
-                  ><span class="ui-timeline__detail"
-                    >改为位置判定，补齐触控目标与焦点样式</span
-                  >
-                </div>
-                <span class="ui-timeline__meta" lang="en">done</span>
-              </li>
-              <li class="ui-timeline__item" data-state="done">
-                <span class="ui-timeline__marker" aria-hidden="true"></span>
-                <div>
-                  <span class="ui-timeline__title">补全分享与安装信息</span
-                  ><span class="ui-timeline__detail"
-                    >社交预览图、图标、站点清单与结构化数据</span
-                  >
-                </div>
-                <span class="ui-timeline__meta" lang="en">done</span>
-              </li>
-              <li class="ui-timeline__item" data-state="done">
-                <span class="ui-timeline__marker" aria-hidden="true"></span>
-                <div>
-                  <span class="ui-timeline__title">发布第一篇文章</span
-                  ><span class="ui-timeline__detail">把工程取舍与设计变量写成可复用的笔记</span>
-                </div>
-                <span class="ui-timeline__meta" lang="en">done</span>
-              </li>
-            </ol>
-          </article>
+          <div class="explore-preview">
+            <!-- sync:explore-preview:start -->
+            <article
+              class="ui-card explore-panel"
+              id="explore-typography-panel"
+              role="tabpanel"
+              aria-labelledby="explore-typography-tab"
+              data-explore-panel="explore-typography"
+            >
+              <p class="ui-kicker" lang="en">Explore / typography</p>
+              <h3>中文与拉丁字体混排</h3>
+              <p class="explore-panel__summary">让 Inter 只负责拉丁字符，中文交还给系统字体栈，在同一行里保持节奏一致。</p>
+              <ul class="explore-panel__outline">
+                <li>为什么只保留拉丁子集</li>
+                <li>行高与字号的配合</li>
+                <li>下一处想试的</li>
+              </ul>
+              <div class="ui-card__footer explore-panel__footer">
+                <span class="explore-panel__meta">2026.12 · 预览</span>
+                <a class="ui-text-link" href="explore/typography.html"
+                  >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                    <use href="#icon-arrow-right"></use></svg
+                ></a>
+              </div>
+            </article>
+            <article
+              class="ui-card explore-panel"
+              id="explore-motion-panel"
+              role="tabpanel"
+              aria-labelledby="explore-motion-tab"
+              data-explore-panel="explore-motion" hidden
+            >
+              <p class="ui-kicker" lang="en">Explore / motion</p>
+              <h3>动效克制：什么时候该不动</h3>
+              <p class="explore-panel__summary">过渡只用来解释状态变化，不用来表演；尊重系统的减少动效设置。</p>
+              <ul class="explore-panel__outline">
+                <li>只改能感知的属性</li>
+                <li>尊重减少动效</li>
+                <li>下一处想试的</li>
+              </ul>
+              <div class="ui-card__footer explore-panel__footer">
+                <span class="explore-panel__meta">2026.12 · 预览</span>
+                <a class="ui-text-link" href="explore/motion.html"
+                  >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                    <use href="#icon-arrow-right"></use></svg
+                ></a>
+              </div>
+            </article>
+            <article
+              class="ui-card explore-panel"
+              id="explore-tooling-panel"
+              role="tabpanel"
+              aria-labelledby="explore-tooling-tab"
+              data-explore-panel="explore-tooling" hidden
+            >
+              <p class="ui-kicker" lang="en">Explore / tooling</p>
+              <h3>用脚本守住内容同步</h3>
+              <p class="explore-panel__summary">不引入构建工具，只写一个零依赖的 Node 脚本，把元数据派生出的区域保持一致。</p>
+              <ul class="explore-panel__outline">
+                <li>用注释标记边界</li>
+                <li>检查与写入分开</li>
+                <li>下一处想试的</li>
+              </ul>
+              <div class="ui-card__footer explore-panel__footer">
+                <span class="explore-panel__meta">2026.12 · 预览</span>
+                <a class="ui-text-link" href="explore/tooling.html"
+                  >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                    <use href="#icon-arrow-right"></use></svg
+                ></a>
+              </div>
+            </article>
+            <!-- sync:explore-preview:end -->
+          </div>
         </div>
       </section>
     </main>

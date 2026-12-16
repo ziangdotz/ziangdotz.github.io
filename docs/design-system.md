@@ -13,7 +13,7 @@
 | `tokens` | `:root` 变量与 `[data-theme]` 的 `color-scheme` 重定向 |
 | `base` | 重置、排版默认值、焦点样式、`::selection` |
 | `components` | 按钮、卡片、徽标、时间线、页头、页脚；**不得写死颜色** |
-| `pages` | hero、区块标题、项目、文章、近况、404 |
+| `pages` | hero、区块标题、项目、文章、探索、404 |
 | `utilities` | `.ui-container`、`.mono`、`.ui-kicker`、`.ui-label`、`.ui-icon`、`.visually-hidden`、`.skip-link` |
 | `overrides` | 响应式断点、触控目标、减少动效、强制颜色模式 |
 
@@ -86,8 +86,9 @@
 | `.ui-card*` | 卡片、卡片头、卡片脚 |
 | `.ui-badge*` / `.ui-chips` / `.ui-chip` | 状态徽标、技术标签 |
 | `.ui-definitions*` | 定义列表（规格、元信息） |
-| `.ui-timeline*` | 开发记录时间线 |
+| `.ui-timeline*` | 时间线（可复用） |
 | `.ui-tabs` | 顶部导航标签 |
+| `.explore-*` | 首页探索列表项与右侧预览面板 |
 | `.article*` / `.article-toc` / `.prose` | 文章头、目录、正文排版 |
 | `.spec-table` | 规格表 |
 | `.notfound-*` | 404 布局 |

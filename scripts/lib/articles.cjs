@@ -36,6 +36,7 @@ const OG_IMAGE_ALT = 'ziangdotz 个人主页预览图';
 const SITE_UPDATED = '2026-12-16';
 
 const ARTICLES_DIR = 'writing';
+const EXPLORE_DIR = 'explore';
 
 function read(relative) {
   return fs.readFileSync(path.join(root, relative), 'utf8');
@@ -110,6 +111,68 @@ function listArticles() {
     .sort((a, b) => (a.date === b.date ? a.file.localeCompare(b.file) : b.date.localeCompare(a.date)));
 }
 
+/**
+ * Parse an explore page's `<!-- explore-meta ... -->` block.
+ *
+ * Explore pages are lighter than articles: title, summary, date, updated,
+ * kicker and an optional tag. They appear as items in the homepage explore
+ * list and each has its own preview card.
+ */
+function parseExplore(source, file) {
+  const match = source.match(/<!-- explore-meta\n([\s\S]*?)-->/);
+  if (!match) throw new Error(`${file}: missing <!-- explore-meta ... --> block`);
+
+  const fields = {};
+  for (const line of match[1].split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const separator = trimmed.indexOf(':');
+    if (separator === -1) throw new Error(`${file}: malformed metadata line "${trimmed}"`);
+    fields[trimmed.slice(0, separator).trim()] = trimmed.slice(separator + 1).trim();
+  }
+
+  for (const key of ['title', 'summary', 'date', 'kicker']) {
+    if (!fields[key]) throw new Error(`${file}: metadata is missing "${key}"`);
+  }
+  const updated = fields.updated || fields.date;
+  for (const [key, value] of [['date', fields.date], ['updated', updated]]) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      throw new Error(`${file}: "${key}" must be YYYY-MM-DD (got "${value}")`);
+    }
+  }
+  if (fields.summary.length > 160) {
+    throw new Error(
+      `${file}: "summary" is ${fields.summary.length} chars; meta descriptions must be <= 160`
+    );
+  }
+
+  return {
+    file,
+    slug: path.basename(file, '.html'),
+    url: `${SITE}/${file}`,
+    path: `/${file}`,
+    title: fields.title,
+    summary: fields.summary,
+    date: fields.date,
+    updated,
+    kicker: fields.kicker,
+    tag: fields.tag || '',
+  };
+}
+
+function listExplore() {
+  const directory = path.join(root, EXPLORE_DIR);
+  const files = fs
+    .readdirSync(directory)
+    .filter((name) => name.endsWith('.html'))
+    .sort()
+    .map((name) => `${EXPLORE_DIR}/${name}`);
+
+  return files
+    .map((file) => parseExplore(read(file), file))
+    .sort((a, b) => (a.date === b.date ? a.file.localeCompare(b.file) : b.date.localeCompare(a.date)));
+}
+
 /** `2026-12-02` -> `2026.12.02` */
 function dottedDate(iso) {
   return iso.replaceAll('-', '.');
@@ -178,6 +241,7 @@ module.exports = {
   read,
   write,
   listArticles,
+  listExplore,
   dottedDate,
   monthLabel,
   chineseMonth,

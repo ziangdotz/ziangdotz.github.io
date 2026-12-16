@@ -137,6 +137,63 @@
     update();
   }
 
+  /* ---------------------------------------------------------------- *
+   * Explore tabs
+   *
+   * Each item in the homepage explore list is a real link to its own
+   * page. With JS available the click switches the preview panel on
+   * the right instead; the "进入探索页面" link inside the preview is
+   * the way through to the full page. Without JS the links navigate
+   * directly, so the section still works.
+   * ---------------------------------------------------------------- */
+  function initExploreTabs() {
+    const list = document.querySelector('.explore-list');
+    if (!list) return;
+    const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
+    if (!tabs.length) return;
+    const panels = Array.from(document.querySelectorAll('[data-explore-panel]'));
+
+    function select(tab, focus) {
+      const target = tab.dataset.exploreTarget;
+      tabs.forEach((item) => {
+        const active = item === tab;
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-selected', active ? 'true' : 'false');
+        item.tabIndex = active ? 0 : -1;
+      });
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.explorePanel !== target;
+      });
+      if (focus) tab.focus();
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+
+      tab.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        select(tab, false);
+      });
+
+      tab.addEventListener('keydown', (event) => {
+        let next = null;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+          next = tabs[(index + 1) % tabs.length];
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+          next = tabs[(index - 1 + tabs.length) % tabs.length];
+        } else if (event.key === 'Home') {
+          next = tabs[0];
+        } else if (event.key === 'End') {
+          next = tabs[tabs.length - 1];
+        }
+        if (!next) return;
+        event.preventDefault();
+        select(next, true);
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     applyTheme();
 
@@ -160,5 +217,6 @@
     });
 
     initScrollSpy();
+    initExploreTabs();
   });
 })();

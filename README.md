@@ -14,7 +14,7 @@
 - 一份调色板：每个颜色都写成 `light-dark()`，由 `color-scheme` 决定用哪一边，没有第二份深色变量
 - 无第三方运行时依赖，无统计脚本、无 Cookie；仅用 `localStorage` 存主题偏好
 - 字体只保留拉丁子集（约 72 KB），中文走系统字体
-- 文章元数据只写一遍：`npm run sync` 从每篇文章头部的注释生成首页卡片、sitemap、Atom feed 与页面元信息
+- 文章与探索页元数据只写一遍：`npm run sync` 从页面头部的注释生成首页卡片、探索预览、sitemap、Atom feed 与页面元信息
 
 ## 本地预览
 
@@ -42,10 +42,12 @@ npx serve .
 
 ```text
 .
-├── index.html                  # 首页：概览 / 文章 / 项目 / 近况
+├── index.html                  # 首页：概览 / 文章 / 项目 / 探索
 ├── 404.html                    # 404 页面（全部使用根绝对路径）
 ├── writing/                    # 文章，每篇顶部带 article-meta 注释
+├── explore/                    # 探索页，每页顶部带 explore-meta 注释
 ├── templates/article.html      # 新文章模板（由 npm run new 使用）
+├── templates/explore.html      # 探索页模板
 ├── scripts/
 │   ├── new.cjs                 # 创建文章
 │   ├── sync.cjs                # 生成首页卡片 / sitemap / feed / 元信息
@@ -71,7 +73,7 @@ npx serve .
 
 ## 修改内容
 
-- **首页内容**：编辑 `index.html` 中 `#writing`、`#projects`、`#now` 三个区块（页面顺序为文章 → 项目 → 近况）；`.post-list` 内部由 `npm run sync` 维护，不要手改
+- **首页内容**：编辑 `index.html` 中 `#writing`、`#projects`、`#explore` 三个区块（页面顺序为文章 → 项目 → 探索）；`.post-list`、`.explore-list` 与 `.explore-preview` 内部由 `npm run sync` 维护，不要手改
 - **文章**：`npm run new -- --slug my-post --title "标题"`，编辑正文后运行 `npm run sync`
 - **样式**：编辑 `assets/css/style.css`；token 在 `@layer tokens`，颜色只用 `light-dark()`
 - **交互**：编辑 `assets/js/site.js`

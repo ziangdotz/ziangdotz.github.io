@@ -135,7 +135,7 @@ for (const page of pages) {
     const labels = [...nav.matchAll(/data-section="([^"]+)"/g)].map((match) => match[1]);
     assert.deepEqual(
       labels,
-      ['overview', 'writing', 'projects', 'now'],
+      ['overview', 'writing', 'projects', 'explore'],
       `${page}: nav tabs must follow the homepage section order`
     );
 
@@ -195,13 +195,13 @@ test('every page shares one header and footer', () => {
   }
 });
 
-test('homepage orders writing, projects and now consistently', () => {
+test('homepage orders writing, projects and explore consistently', () => {
   const source = read('index.html');
 
   const sections = [...source.matchAll(/<section class="content-section" id="([^"]+)"/g)].map(
     (match) => match[1]
   );
-  assert.deepEqual(sections, ['writing', 'projects', 'now'], 'section order drifted');
+  assert.deepEqual(sections, ['writing', 'projects', 'explore'], 'section order drifted');
 
   const indexes = [...source.matchAll(/<span class="section-index">(\d+)<\/span>/g)].map(
     (match) => match[1]
@@ -230,18 +230,48 @@ test('homepage orders writing, projects and now consistently', () => {
   );
 });
 
-test('homepage keeps one next step and a short now summary', () => {
+test('homepage explore section lists items and previews that match', () => {
   const source = read('index.html');
   const aside = source.match(/<aside class="ui-card hero-aside"[\s\S]*?<\/aside>/)[0];
-  assert.match(aside, /href="#now"/, 'hero aside should link to the now section');
+  assert.match(aside, /href="#explore"/, 'hero aside should link to the explore section');
   assert.doesNotMatch(aside, /ui-definitions/, 'hero aside should not repeat project specs');
 
-  const timeline = source.match(/<ol class="ui-timeline">[\s\S]*?<\/ol>/)[0];
-  const done = (timeline.match(/data-state="done"/g) || []).length;
-  assert.equal((timeline.match(/data-state="next"/g) || []).length, 0, 'next step lives in the focus card');
-  const activity = source.match(/<article class="ui-card activity-card"[\s\S]*?<\/article>/)[0];
-  assert.match(activity, new RegExp(`${String(done).padStart(2, '0')} done`), 'timeline count drifted');
-  assert.match(source, /<article class="ui-card focus-card">[\s\S]*?下一步[\s\S]*?<\/article>/);
+  const list = source.match(/<div\s+class="explore-list"[\s\S]*?<\/div>/)[0];
+  const tabs = [...list.matchAll(/data-explore-target="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(tabs.length >= 1, 'explore list needs at least one item');
+
+  const panels = [
+    ...source.matchAll(/<article\s+class="ui-card explore-panel"[\s\S]*?<\/article>/g),
+  ].map((match) => match[0]);
+  assert.equal(panels.length, tabs.length, 'each explore item needs one preview panel');
+
+  for (const [index, tab] of tabs.entries()) {
+    assert.ok(list.includes(`id="${tab}-tab"`), `explore tab ${tab} missing an id`);
+    assert.ok(
+      panels[index].includes(`data-explore-panel="${tab}"`),
+      `explore preview ${tab} is missing or out of order`
+    );
+    assert.ok(
+      panels[index].includes(`id="${tab}-panel"`) && panels[index].includes(`aria-labelledby="${tab}-tab"`),
+      `explore preview ${tab} must be linked to its tab`
+    );
+    assert.match(
+      panels[index],
+      /href="explore\/[a-z0-9-]+\.html"/,
+      `explore preview ${tab} needs a link into the full page`
+    );
+  }
+
+  assert.equal(
+    (list.match(/aria-selected="true"/g) || []).length,
+    1,
+    'exactly one explore item should start selected'
+  );
+  assert.equal(
+    (source.match(/role="tabpanel"/g) || []).length,
+    tabs.length,
+    'every explore item needs a tabpanel'
+  );
 });
 
 test('every page applies a stored theme before first paint', () => {
@@ -579,9 +609,11 @@ test('article front matter and feed agree', () => {
   }
 });
 
-test('sitemap lastmod follows article metadata', () => {
-  const { listArticles } = require(join(root, 'scripts/lib/articles.cjs'));
-  const articles = new Map(listArticles().map((article) => [article.file, article]));
+test('sitemap lastmod follows article and explore metadata', () => {
+  const { listArticles, listExplore } = require(join(root, 'scripts/lib/articles.cjs'));
+  const articles = new Map(
+    [...listArticles(), ...listExplore()].map((article) => [article.file, article])
+  );
   const sitemap = read('sitemap.xml');
   const entries = [
     ...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g),
@@ -595,7 +627,7 @@ test('sitemap lastmod follows article metadata', () => {
     if (file === 'index.html') continue;
     const article = articles.get(file);
     assert.ok(article, `${location}: sitemap entry has no article metadata`);
-    assert.equal(lastmod, article.updated, `${location}: lastmod drifted from article-meta`);
+    assert.equal(lastmod, article.updated, `${location}: lastmod drifted from metadata`);
   }
 });
 

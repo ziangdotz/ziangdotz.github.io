@@ -20,7 +20,8 @@
 - 结构化数据合法：首页 `Person`，文章 `BlogPosting`
 - `sitemap.xml` 只列真实且可索引的页面，且所有可索引页面都在其中
 - `feed.xml` 与每篇文章的 `article-meta` 一致
-- `scripts/sync.cjs --check`：首页卡片、sitemap、feed、文章元信息与 `article-meta` 一致
+- 探索页与 `explore-meta` 一致，首页探索列表项与预览卡片一一对应
+- `scripts/sync.cjs --check`：首页卡片、探索列表与预览、sitemap、feed、页面元信息与元数据一致
 
 ### 布局与结构漂移
 

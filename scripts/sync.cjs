@@ -6,10 +6,11 @@
  *   node scripts/sync.cjs --check   # exit 1 when anything is out of sync
  *
  * Writes:
- *   - index.html .post-list cards
+ *   - index.html .post-list cards and explore list / preview panels
  *   - sitemap.xml (pages + lastmod)
  *   - feed.xml (Atom)
  *   - each article's head metadata, JSON-LD, article header, TOC, heading ids
+ *   - each explore page's head metadata, JSON-LD and header
  *
  * The generated files are committed, so deployment stays a plain file copy.
  */
@@ -24,6 +25,7 @@ const {
   SITE_UPDATED,
   read,
   listArticles,
+  listExplore,
   dottedDate,
   monthLabel,
   chineseMonth,
@@ -36,6 +38,7 @@ const {
 
 const check = process.argv.includes('--check');
 const articles = listArticles();
+const explore = listExplore();
 const planned = new Map();
 
 function plan(file, content) {
@@ -60,12 +63,85 @@ function renderPostCard(article, indent) {
   ].join('\n');
 }
 
+function exploreAnchor(item) {
+  return `explore-${item.slug}`;
+}
+
+function renderExploreItem(item, index, indent) {
+  const pad = indent;
+  const anchor = exploreAnchor(item);
+  const selected = index === 0;
+  return [
+    `${pad}<a`,
+    `${pad}  class="explore-item${selected ? ' is-active' : ''}"`,
+    `${pad}  id="${anchor}-tab"`,
+    `${pad}  href="${item.path.slice(1)}"`,
+    `${pad}  role="tab"`,
+    `${pad}  aria-controls="${anchor}-panel"`,
+    `${pad}  aria-selected="${selected}"`,
+    `${pad}  data-explore-target="${anchor}"`,
+    `${pad}>`,
+    `${pad}  <span class="ui-label">${escapeHtml(item.tag || item.kicker)}</span>`,
+    `${pad}  <span class="explore-item__title">${escapeHtml(item.title)}</span>`,
+    `${pad}  <span class="explore-item__meta">${monthLabel(item.updated)}</span>`,
+    `${pad}</a>`,
+  ].join('\n');
+}
+
+function renderExplorePanel(item, index, indent) {
+  const pad = indent;
+  const anchor = exploreAnchor(item);
+  const selected = index === 0;
+  const headings = extractExploreHeadings(read(item.file));
+  return [
+    `${pad}<article`,
+    `${pad}  class="ui-card explore-panel"`,
+    `${pad}  id="${anchor}-panel"`,
+    `${pad}  role="tabpanel"`,
+    `${pad}  aria-labelledby="${anchor}-tab"`,
+    `${pad}  data-explore-panel="${anchor}"${selected ? '' : ' hidden'}`,
+    `${pad}>`,
+    `${pad}  <p class="ui-kicker" lang="en">${escapeHtml(item.kicker)}</p>`,
+    `${pad}  <h3>${escapeHtml(item.title)}</h3>`,
+    `${pad}  <p class="explore-panel__summary">${escapeHtml(item.summary)}</p>`,
+    ...(headings.length
+      ? [
+          `${pad}  <ul class="explore-panel__outline">`,
+          ...headings.map(
+            (heading) => `${pad}    <li>${escapeHtml(heading)}</li>`
+          ),
+          `${pad}  </ul>`,
+        ]
+      : []),
+    `${pad}  <div class="ui-card__footer explore-panel__footer">`,
+    `${pad}    <span class="explore-panel__meta">${monthLabel(item.updated)} · 预览</span>`,
+    `${pad}    <a class="ui-text-link" href="${item.path.slice(1)}"`,
+    `${pad}      >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">`,
+    `${pad}        <use href="#icon-arrow-right"></use></svg`,
+    `${pad}    ></a>`,
+    `${pad}  </div>`,
+    `${pad}</article>`,
+  ].join('\n');
+}
+
 {
   let source = read('index.html');
   source = replaceRegion(
     source,
     'posts',
     (indent) => articles.map((article) => renderPostCard(article, indent)).join('\n\n'),
+    'index.html'
+  );
+  source = replaceRegion(
+    source,
+    'explore',
+    (indent) => explore.map((item, index) => renderExploreItem(item, index, indent)).join('\n'),
+    'index.html'
+  );
+  source = replaceRegion(
+    source,
+    'explore-preview',
+    (indent) => explore.map((item, index) => renderExplorePanel(item, index, indent)).join('\n'),
     'index.html'
   );
   plan('index.html', source);
@@ -169,6 +245,14 @@ function extractHeadings(source) {
   return headings;
 }
 
+function extractExploreHeadings(source) {
+  const prose = source.match(/<div class="prose">([\s\S]*?)<\/div>\s*<footer class="article-footer">/);
+  if (!prose) return [];
+  return [...prose[1].matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((match) =>
+    headingText(match[1])
+  );
+}
+
 function renderToc(headings, indent) {
   if (headings.length < 3) return '';
   const pad = indent;
@@ -226,10 +310,112 @@ for (const article of articles) {
   plan(article.file, source);
 }
 
+/* ---------------------------------------------------------------- explore */
+
+function renderExploreHeadMeta(item, indent) {
+  const pad = indent;
+  const title = `${item.title} · ${SITE_NAME}`;
+  return [
+    `${pad}<title>${escapeHtml(title)}</title>`,
+    `${pad}<meta name="description" content="${escapeHtml(item.summary)}" />`,
+    `${pad}<meta name="author" content="${SITE_NAME}" />`,
+    `${pad}<link rel="canonical" href="${item.url}" />`,
+    `${pad}<meta name="robots" content="index, follow" />`,
+    '',
+    `${pad}<meta property="og:type" content="article" />`,
+    `${pad}<meta property="og:site_name" content="${SITE_NAME}" />`,
+    `${pad}<meta property="og:locale" content="zh_CN" />`,
+    `${pad}<meta property="og:title" content="${escapeHtml(item.title)}" />`,
+    `${pad}<meta property="og:description" content="${escapeHtml(item.summary)}" />`,
+    `${pad}<meta property="og:url" content="${item.url}" />`,
+    `${pad}<meta property="og:image" content="${OG_IMAGE}" />`,
+    `${pad}<meta property="og:image:width" content="1200" />`,
+    `${pad}<meta property="og:image:height" content="630" />`,
+    `${pad}<meta property="og:image:alt" content="${OG_IMAGE_ALT}" />`,
+    `${pad}<meta property="article:published_time" content="${item.date}" />`,
+    `${pad}<meta property="article:modified_time" content="${item.updated}" />`,
+    `${pad}<meta property="article:author" content="${SITE_NAME}" />`,
+    `${pad}<meta name="twitter:card" content="summary_large_image" />`,
+    `${pad}<meta name="twitter:title" content="${escapeHtml(item.title)}" />`,
+    `${pad}<meta name="twitter:description" content="${escapeHtml(item.summary)}" />`,
+    `${pad}<meta name="twitter:image" content="${OG_IMAGE}" />`,
+    `${pad}<meta name="twitter:image:alt" content="${OG_IMAGE_ALT}" />`,
+  ].join('\n');
+}
+
+function renderExploreJsonLd(item, indent) {
+  const pad = indent;
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: item.title,
+    description: item.summary,
+    datePublished: item.date,
+    dateModified: item.updated,
+    inLanguage: 'zh-CN',
+    image: OG_IMAGE,
+    url: item.url,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': item.url },
+    author: { '@type': 'Person', name: SITE_NAME, url: `${SITE}/` },
+    publisher: {
+      '@type': 'Person',
+      name: SITE_NAME,
+      url: `${SITE}/`,
+      logo: { '@type': 'ImageObject', url: `${SITE}/assets/img/icon-512.png` },
+    },
+  };
+  const json = JSON.stringify(data, null, 2)
+    .split('\n')
+    .map((line) => `${pad}  ${line}`)
+    .join('\n');
+  return `${pad}<script type="application/ld+json">\n${json}\n${pad}</script>`;
+}
+
+function renderExploreHeader(item, indent) {
+  const pad = indent;
+  return [
+    `${pad}<p class="ui-kicker" lang="en">${escapeHtml(item.kicker)}</p>`,
+    `${pad}<h1>${escapeHtml(item.title)}</h1>`,
+    `${pad}<p class="article-lede">`,
+    `${pad}  ${escapeHtml(item.summary)}`,
+    `${pad}</p>`,
+    `${pad}<dl class="article-meta">`,
+    `${pad}  <div><dt>发布</dt><dd>${dottedDate(item.date)}</dd></div>`,
+    ...(item.updated !== item.date
+      ? [`${pad}  <div><dt>更新</dt><dd>${dottedDate(item.updated)}</dd></div>`]
+      : []),
+    ...(item.tag ? [`${pad}  <div><dt>主题</dt><dd>${escapeHtml(item.tag)}</dd></div>`] : []),
+    `${pad}</dl>`,
+  ].join('\n');
+}
+
+for (const item of explore) {
+  let source = read(item.file);
+  source = replaceRegion(
+    source,
+    'meta',
+    (indent) => renderExploreHeadMeta(item, indent),
+    item.file
+  );
+  source = replaceRegion(
+    source,
+    'jsonld',
+    (indent) => renderExploreJsonLd(item, indent),
+    item.file
+  );
+  source = replaceRegion(
+    source,
+    'header',
+    (indent) => renderExploreHeader(item, indent),
+    item.file
+  );
+  plan(item.file, source);
+}
+
 /* --------------------------------------------------------------- sitemap */
 
 function latestDate() {
-  const dates = articles.map((article) => article.updated);
+  const dates = [...articles, ...explore].map((item) => item.updated);
   dates.push(SITE_UPDATED);
   return dates.sort().at(-1);
 }
@@ -238,6 +424,7 @@ function latestDate() {
   const entries = [
     { loc: `${SITE}/`, lastmod: latestDate() },
     ...articles.map((article) => ({ loc: article.url, lastmod: article.updated })),
+    ...explore.map((item) => ({ loc: item.url, lastmod: item.updated })),
   ];
   const body = entries
     .map(
@@ -307,7 +494,9 @@ if (check) {
     console.error('Run `npm run sync` and commit the result.');
     process.exit(1);
   }
-  console.log(`In sync: ${planned.size} generated files match ${articles.length} articles.`);
+  console.log(
+    `In sync: ${planned.size} generated files match ${articles.length} articles and ${explore.length} explore pages.`
+  );
 } else if (drifted.length) {
   console.log(`Updated ${drifted.length} file(s): ${drifted.join(', ')}`);
 } else {

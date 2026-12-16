@@ -50,7 +50,8 @@ kicker: Design / tokens
 `npm run sync` 负责的派生区域（用 `<!-- sync:name:start/end -->` 标记，不要手改区间内部）：
 
 - 文章：`meta`、`jsonld`、`header`、`toc`
-- 首页：`posts`
+- 探索：`meta`、`jsonld`、`header`
+- 首页：`posts`、`explore`、`explore-preview`
 - 整文件：`sitemap.xml`、`feed.xml`
 
 文章正文的 `<h2>` 会自动获得 `id="h-<8位哈希>"`，目录链接指向它们。
@@ -59,14 +60,33 @@ kicker: Design / tokens
 `scripts/lib/articles.cjs` 里的 `SITE_UPDATED` 改成当天日期并运行 `npm run sync`，
 `sitemap.xml` 与 `feed.xml` 的更新时间会随之更新。
 
-## 修改文章区块、项目或近况
+## 修改文章区块、项目或探索
 
-首页区块顺序为 **文章 → 项目 → 近况**，顶部导航与 `data-section` 保持同一顺序。
+首页区块顺序为 **文章 → 项目 → 探索**，顶部导航与 `data-section` 保持同一顺序。
 
 - **文章**：首页 `.post-list` 由 `npm run sync` 生成，不要手改；写作计划编辑 `.writing-next` 段落
 - **项目**：编辑 `index.html` 的 `#projects` 区块（`project-card` 与 `project-spec`）
-- **近况**：编辑 `index.html` 的 `#now` 区块；「最近在做」卡片是唯一的下一步，开发记录只保留已完成项，完成数 `04 done` 与列表项数量保持一致
-- **Hero 侧栏**：`.hero-aside` 是近况的一句话摘要，改动近况时同步更新，避免与 `#now` 逐字重复
+- **探索**：左侧 `.explore-list` 与右侧预览 `.explore-preview` 由 `npm run sync` 从 `explore/*.html` 顶部的 `explore-meta` 生成，不要手改；在 `explore/` 下新增页面（可复制 `templates/explore.html`）后运行 `npm run sync`
+- **Hero 侧栏**：`.hero-aside` 是探索的一句话摘要，改动探索时同步更新，避免与 `#explore` 逐字重复
+
+## 探索页元数据
+
+每个 `explore/<slug>.html` 顶部有一段 `<!-- explore-meta ... -->` 注释：
+
+```html
+<!-- explore-meta
+title: 中文与拉丁字体混排
+summary: 一句话摘要，会出现在首页探索条目、预览与 meta description 中。
+date: 2026-12-14
+updated: 2026-12-16
+kicker: Explore / typography
+tag: 排版
+-->
+```
+
+`npm run sync` 会据此生成首页探索列表项、预览卡片、该页的 `meta` / `jsonld` / `header` 以及 `sitemap.xml` 条目。
+`updated` 缺省等于 `date`；`tag` 可选，显示在左侧条目上。
+预览卡片里的「进入探索页面」链接指向完整页面；没有 JS 时左侧条目本身就是普通链接，可直接进入对应页面。
 
 ## 共享布局
 
@@ -76,5 +96,5 @@ kicker: Design / tokens
 ## 新增项目详情页（规划中）
 
 如需独立项目页，放在 `projects/<slug>.html`，从 `templates/article.html` 复制骨架并去掉 `article-meta` 注释，
-再在 `index.html` 项目卡片里链接过去；`sitemap.xml` 由 sync 生成，目前只包含首页与文章，需要时在
+再在 `index.html` 项目卡片里链接过去；`sitemap.xml` 由 sync 生成，目前包含首页、文章与探索页，需要时在
 `scripts/sync.cjs` 的 sitemap 部分追加固定条目。

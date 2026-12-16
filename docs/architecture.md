@@ -9,7 +9,7 @@
 
 ```text
 浏览器
-  ├── HTML 页面（index / 404 / writing/*.html）
+  ├── HTML 页面（index / 404 / writing/*.html / explore/*.html）
   │     ├── 内联 <svg> sprite（每页需要的图标）
   │     ├── 内联主题引导脚本（首屏前应用主题，避免闪烁）
   │     └── <link> 到共享 CSS、字体与 site.js
@@ -36,7 +36,10 @@
 | `header` | 每篇文章的 kicker、h1、导语与元信息列表 |
 | `toc` | 文章目录（≥3 个 h2 时生成） |
 | `posts` | `index.html` 的 `.post-list` 卡片 |
+| `explore` / `explore-preview` | `index.html` 的探索列表项与右侧预览卡片（来自 `explore-meta`） |
 | — | `sitemap.xml`、`feed.xml` 整体生成 |
+
+每个探索页顶部有一段 `<!-- explore-meta ... -->` 注释，`npm run sync` 据此生成首页探索列表项、预览卡片与探索页自身的 `meta` / `jsonld` / `header`。
 
 文章正文里的每个 `<h2>` 会被补上由标题文本哈希得到的稳定 `id`，供目录与深链使用。
 
