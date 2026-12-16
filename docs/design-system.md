@@ -65,7 +65,7 @@
 
 行高同样走 token（测试禁止字面量）：`--lh-tight` 1.2、`--lh-control` 1.3、`--lh-label` 1.4、`--lh-snug` 1.5、`--lh-lede` 1.65、`--lh-relaxed` 1.7、`--lh-base` 1.75。
 
-行宽：正文 `max-width: var(--measure)`（34em，约 34 个汉字）。
+行宽：文章与探索二级页面的正文与首页保持同一容器宽度（`.ui-container`，1200px）；首页卡片内的摘要段落仍用 `max-width: var(--measure)`（34em，约 34 个汉字）限制行长。
 
 ## 主题
 

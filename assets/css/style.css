@@ -1003,8 +1003,7 @@
      Article and prose
      --------------------------------------------------------------------------- */
   .article {
-    max-width: 760px;
-    margin-inline: auto;
+    width: 100%;
   }
   .article-header {
     padding-bottom: 28px;
@@ -1019,7 +1018,6 @@
     letter-spacing: -0.03em;
   }
   .article-lede {
-    max-width: var(--measure);
     margin-top: 16px;
     color: var(--ink-2);
     font-size: var(--fs-lg);
@@ -1046,13 +1044,11 @@
     font-variant-numeric: tabular-nums;
   }
   .prose {
-    max-width: var(--measure);
     margin-top: 32px;
     color: var(--ink-2);
     line-height: var(--lh-base);
   }
   .article-toc {
-    max-width: var(--measure);
     margin-top: 24px;
     padding: 16px 18px;
     border: 1px solid var(--border);
@@ -1152,7 +1148,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px 24px;
-    max-width: var(--measure);
     margin-top: 44px;
     padding-top: 20px;
     border-top: 1px solid var(--border);
