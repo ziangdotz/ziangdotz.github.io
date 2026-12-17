@@ -12,7 +12,7 @@
 
 - 所有颜色 token 写成 `--name: light-dark(浅色, 深色)`，只有一份声明
 - `:root { color-scheme: light dark }` 默认跟随系统；`[data-theme='light' | 'dark']` 只改写 `color-scheme`
-- 主题切换为三态：跟随系统 → 浅色 → 深色；选「跟随系统」时删除 `localStorage` 键
+- 主题切换为两态：点图标在浅色 ↔ 深色之间直接切换；Shift + 点击清除 `localStorage` 键，回到跟随系统
 - 内联脚本在首屏前决定 `data-theme` 与 `theme-color`；无 JS 时仍跟随系统
 - 对比度契约由测试用 WCAG 公式自动校验，不靠人工结论
 

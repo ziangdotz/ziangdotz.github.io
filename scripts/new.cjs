@@ -1,18 +1,27 @@
 #!/usr/bin/env node
 /**
- * Create a new article from templates/article.html and sync derived surfaces.
+ * Create a new item under `pages/` from a template, then sync.
  *
- *   node scripts/new.cjs --slug design-tokens --title "标题" \
+ *   node scripts/new.cjs --title "文章标题" \
  *     --summary "摘要" --category "设计取舍" --tags "设计系统, 色彩" \
- *     --minutes 7 --kicker "Design / tokens" [--date 2026-12-02]
+ *     --minutes 7 --kicker "Design / tokens" [--date 2026-12-02] [--cover 16:9]
  *
- * Only `--slug` and `--title` are required; everything else has a sensible
- * default so a quick draft can be started with two flags.
+ *   node scripts/new.cjs --title "探索标题" --explore \
+ *     --summary "摘要" --kicker "Explore / topic" [--tag 主题]
+ *
+ * The directory is named after the title, so the title is required and must be
+ * usable as a directory name. Only `--title` is required; everything else has a
+ * sensible default so a draft can be started with one flag.
+ *
+ * The starter file comes from `templates/article.md` or `templates/explore.html`:
+ * its front matter values are replaced with the flags, and its body is kept as
+ * the starting point. Keeping the template in one place means the sample syntax
+ * and the file layout documented there cannot drift from what `new` writes.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { root } = require('./lib/articles.cjs');
+const { root, COLLECTIONS, PAGES_DIR } = require('./lib/articles.cjs');
 
 const args = {};
 const argv = process.argv.slice(2);
@@ -28,15 +37,17 @@ for (let i = 0; i < argv.length; i += 1) {
   }
 }
 
-const slug = typeof args.slug === 'string' ? args.slug.trim() : '';
 const title = typeof args.title === 'string' ? args.title.trim() : '';
-if (!slug || !title) {
-  console.error('Usage: node scripts/new.cjs --slug <slug> --title "<标题>" [options]');
-  console.error('Options: --summary --category --tags --minutes --kicker --date');
+if (!title) {
+  console.error('Usage: node scripts/new.cjs --title "<标题>" [--explore] [options]');
+  console.error('Options: --summary --category --tags --minutes --kicker --date --cover --tag');
   process.exit(1);
 }
-if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-  console.error(`Slug "${slug}" must be lowercase kebab-case (a-z, 0-9, -).`);
+
+/* The directory name is the title, so it has to survive a filesystem. */
+const illegal = /[<>:"/\\|?*\u0000-\u001f]/;
+if (illegal.test(title) || /[. ]$/.test(title)) {
+  console.error(`标题 "${title}" 不能直接做目录名：不能含 < > : " / \\ | ? *，也不能以点或空格结尾。`);
   process.exit(1);
 }
 
@@ -46,34 +57,63 @@ const iso = (date) =>
     date.getDate()
   ).padStart(2, '0')}`;
 const date = typeof args.date === 'string' ? args.date : iso(today);
+const isExplore = Boolean(args.explore);
 
-const fields = {
-  title,
-  summary: typeof args.summary === 'string' ? args.summary : '一句话摘要，写完后请替换。',
-  date,
-  updated: date,
-  category: typeof args.category === 'string' ? args.category : '笔记',
-  tags: typeof args.tags === 'string' ? args.tags : '笔记',
-  minutes: typeof args.minutes === 'string' ? args.minutes : '5',
-  kicker: typeof args.kicker === 'string' ? args.kicker : 'Notes / draft',
-};
+const collection = isExplore ? COLLECTIONS.explore : COLLECTIONS.notes;
+const directory = path.join(root, PAGES_DIR, collection, title);
 
-const target = path.join(root, 'writing', `${slug}.html`);
-if (fs.existsSync(target)) {
-  console.error(`Refusing to overwrite existing article: writing/${slug}.html`);
+if (fs.existsSync(directory)) {
+  console.error(`拒绝覆盖已存在的目录：${path.relative(root, directory)}`);
   process.exit(1);
 }
 
-const template = fs.readFileSync(path.join(root, 'templates', 'article.html'), 'utf8');
-const metaBlock = [
-  '<!-- article-meta',
-  ...Object.entries(fields).map(([key, value]) => `${key}: ${value}`),
-  '-->',
-].join('\n');
+fs.mkdirSync(path.join(directory, 'img'), { recursive: true });
 
-const source = template.replace(/<!-- article-meta[\s\S]*?-->/, metaBlock);
-fs.mkdirSync(path.dirname(target), { recursive: true });
-fs.writeFileSync(target, source, 'utf8');
+const templateFile = isExplore ? 'templates/explore.html' : 'templates/article.md';
+const template = fs.readFileSync(path.join(root, templateFile), 'utf8');
+const match = template.match(/^---\n([\s\S]*?)\n---\n?/);
+if (!match) throw new Error(`${templateFile}: missing front matter (--- ... ---)`);
+
+const fields = isExplore
+  ? {
+      title,
+      summary: typeof args.summary === 'string' ? args.summary : '一句话摘要，写完后请替换。',
+      date,
+      updated: date,
+      kicker: typeof args.kicker === 'string' ? args.kicker : 'Explore / draft',
+      tag: typeof args.tag === 'string' ? args.tag : '实验',
+    }
+  : {
+      title,
+      summary: typeof args.summary === 'string' ? args.summary : '一句话摘要，写完后请替换。',
+      date,
+      updated: date,
+      category: typeof args.category === 'string' ? args.category : '笔记',
+      tags: typeof args.tags === 'string' ? args.tags : '笔记',
+      minutes: typeof args.minutes === 'string' ? args.minutes : '5',
+      kicker: typeof args.kicker === 'string' ? args.kicker : 'Notes / draft',
+      cover: typeof args.cover === 'string' ? args.cover : '16:9',
+    };
+
+/* Rewrite only the keys we own; comments and any extra lines stay as written. */
+const frontLines = match[1].split('\n').map((line) => {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.startsWith('#')) return line;
+  const separator = trimmed.indexOf(':');
+  if (separator === -1) return line;
+  const key = trimmed.slice(0, separator).trim();
+  return Object.prototype.hasOwnProperty.call(fields, key) ? `${key}: ${fields[key]}` : line;
+});
+const body = template.slice(match[0].length);
+const output = `---\n${frontLines.join('\n')}\n---\n${body}`;
+
+if (isExplore) {
+  fs.mkdirSync(path.join(directory, 'assets'), { recursive: true });
+  fs.writeFileSync(path.join(directory, 'page.html'), output, 'utf8');
+  console.log(`Created ${path.relative(root, path.join(directory, 'page.html'))}`);
+} else {
+  fs.writeFileSync(path.join(directory, '正文.md'), output, 'utf8');
+  console.log(`Created ${path.relative(root, path.join(directory, '正文.md'))}`);
+}
 
 execFileSync(process.execPath, [path.join(__dirname, 'sync.cjs')], { stdio: 'inherit' });
-console.log(`Created writing/${slug}.html`);

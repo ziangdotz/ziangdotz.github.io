@@ -39,6 +39,14 @@
     --accent-contrast: light-dark(#ffffff, #0f0f0f);
     --accent-soft: light-dark(#e9f1fb, #17283c);
 
+    /* Contribution calendar: five steps, empty → busiest. Decorative only,
+       so these are not part of the text contrast contract. */
+    --contrib-0: light-dark(#ebedf0, #26262a);
+    --contrib-1: light-dark(#9be9a8, #0e4429);
+    --contrib-2: light-dark(#40c463, #006d32);
+    --contrib-3: light-dark(#30a14e, #26a641);
+    --contrib-4: light-dark(#216e39, #39d353);
+
     /* Light stays flat by design: transparent layers draw nothing, so one
        declaration covers both themes without an override block. */
     --shadow-card:
@@ -58,7 +66,7 @@
     --fs-lg: 17px;
     --fs-xl: 20px;
     --fs-2xl: 24px;
-    --fs-display: clamp(30px, 4.2vw, 44px);
+    --fs-display: clamp(34px, 4.6vw, 56px);
 
     --lh-tight: 1.2;
     --lh-control: 1.3;
@@ -330,13 +338,6 @@
     color: var(--accent-hover);
     text-decoration: underline;
   }
-  .ui-text-link--muted {
-    color: var(--ink-2);
-    font-weight: 400;
-  }
-  .ui-text-link--muted:hover {
-    color: var(--ink);
-  }
   .theme-icon-moon {
     display: none;
   }
@@ -382,11 +383,6 @@
     color: var(--ink-3);
     font-size: var(--fs-xs);
     white-space: nowrap;
-  }
-  .ui-card__footer {
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
   }
 
   /* ---------------------------------------------------------------------------
@@ -444,98 +440,6 @@
   }
 
   /* ---------------------------------------------------------------------------
-     Definition lists and timeline
-     --------------------------------------------------------------------------- */
-  .ui-definitions {
-    margin: 0;
-  }
-  .ui-definitions > div {
-    display: grid;
-    grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
-    gap: 16px;
-    padding: 9px 0;
-    border-top: 1px solid var(--border);
-  }
-  .ui-definitions > div:first-child {
-    border-top: 0;
-    padding-top: 0;
-  }
-  .ui-definitions > div:last-child {
-    padding-bottom: 0;
-  }
-  .ui-definitions dt {
-    color: var(--ink-3);
-    font-size: var(--fs-sm);
-  }
-  .ui-definitions dd {
-    min-width: 0;
-    color: var(--ink);
-    font-size: var(--fs-sm);
-    text-align: right;
-  }
-  .ui-definitions--mono dd {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .ui-timeline {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .ui-timeline__item {
-    position: relative;
-    display: grid;
-    grid-template-columns: 12px minmax(0, 1fr) auto;
-    gap: 12px;
-    padding: 14px 0;
-    border-top: 1px solid var(--border);
-  }
-  .ui-timeline__item:first-child {
-    border-top: 0;
-    padding-top: 0;
-  }
-  .ui-timeline__item:last-child {
-    padding-bottom: 0;
-  }
-  .ui-timeline__marker {
-    width: 7px;
-    height: 7px;
-    margin-top: 7px;
-    border: 1px solid var(--ink-3);
-    border-radius: 50%;
-    background: var(--surface);
-  }
-  .ui-timeline__item[data-state='done'] .ui-timeline__marker {
-    border-color: var(--accent);
-    background: var(--accent);
-  }
-  .ui-timeline__item[data-state='done'] .ui-timeline__meta {
-    color: var(--accent-hover);
-  }
-  .ui-timeline__title {
-    display: block;
-    color: var(--ink);
-    font-size: var(--fs-base);
-    font-weight: 500;
-  }
-  .ui-timeline__detail {
-    display: block;
-    max-width: 38em;
-    margin-top: 3px;
-    color: var(--ink-3);
-    font-size: var(--fs-sm);
-  }
-  .ui-timeline__meta {
-    color: var(--ink-3);
-    font-family: var(--font-mono);
-    font-size: var(--fs-2xs);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  /* ---------------------------------------------------------------------------
      Header
      --------------------------------------------------------------------------- */
   .site-header {
@@ -570,17 +474,6 @@
     font-family: var(--font-mono);
     font-size: var(--fs-sm);
     font-weight: 600;
-  }
-  .brand-copy {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    white-space: nowrap;
-  }
-  .brand-copy strong {
-    font-size: var(--fs-base);
-    font-weight: 600;
-    letter-spacing: -0.01em;
   }
   .site-nav {
     align-self: stretch;
@@ -662,23 +555,6 @@
   .footer-tagline {
     margin-left: 10px;
   }
-  .footer-links {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 20px;
-  }
-  .footer-links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    color: var(--ink-2);
-    text-decoration: none;
-  }
-  .footer-links a:hover {
-    color: var(--ink);
-    text-decoration: underline;
-  }
   .copyright {
     margin-left: auto;
     font-family: var(--font-mono);
@@ -704,33 +580,197 @@
      Hero
      --------------------------------------------------------------------------- */
   .hero {
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
-    align-items: start;
-    gap: clamp(24px, 4vw, 56px);
-    padding-bottom: clamp(32px, 5vw, 56px);
+    grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+    align-items: stretch;
+    gap: clamp(16px, 2.4vw, 32px);
+    /* Margin, not padding: the shared backdrop must stop at the content box. */
+    margin-bottom: clamp(32px, 5vw, 56px);
+    cursor: crosshair;
+    transform-origin: 50%;
+    transition: transform 300ms ease-out;
   }
-  .hero .ui-kicker {
-    margin-bottom: 14px;
+  /* The whole hero tilts a couple of degrees while the pointer is inside,
+     which is what gives the block its physical, card-like feel. */
+  .hero[data-spotlight-active] {
+    transform: perspective(1200px) rotateX(-2.5deg);
   }
-  .hero h1 {
-    font-size: var(--fs-display);
-    font-weight: 600;
-    letter-spacing: -0.035em;
+  /* The name fills the hero behind both columns, MiMo-style: large type, wide
+     tracking, a generous gap between repeats and a loose leading, so the
+     backdrop reads as a sparse grid instead of dense noise. */
+  .hero-pattern {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    color: var(--ink-3);
+    font-family: var(--font-mono);
+    /* Sized against the hero height (~9%), matching MiMo's 52px on 600px. */
+    font-size: clamp(18px, 2.6vw, 30px);
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    line-height: var(--lh-lede);
+    opacity: 0.16;
+    pointer-events: none;
+    user-select: none;
   }
-  .hero h1 .name {
+  .hero-pattern span {
+    display: block;
     white-space: nowrap;
   }
-  .hero h1 .accent {
+  .hero-pattern span:nth-child(odd) {
+    margin-left: -2em;
+  }
+  /* Each repeat gets its own breathing room, like MiMo's per-cell margin. */
+  .hero-pattern b {
+    display: inline-block;
+    margin-right: 0.6em;
+    font-weight: inherit;
+  }
+  /* Same texture, inverted: the liquid area must look like the same surface
+     turned inside out, not a flat fill. */
+  .hero-pattern--inverted {
+    color: var(--bg);
+    opacity: 0.2;
+  }
+  /* MiMo's veil: a radial gradient of the page colour that fades the texture
+     behind the headline. It sits beside .hero-pattern rather than inside it, so
+     the texture's own opacity cannot dilute the fade. */
+  .hero-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(
+      62% 50% at 32% 50%,
+      color-mix(in srgb, var(--bg) 88%, transparent) 0%,
+      color-mix(in srgb, var(--bg) 42%, transparent) 58%,
+      transparent 100%
+    );
+  }
+  /* Inside the liquid area the veil must be ink, not page colour. */
+  .hero-spotlight__layer .hero-veil {
+    background: radial-gradient(
+      62% 50% at 32% 50%,
+      color-mix(in srgb, var(--ink) 88%, transparent) 0%,
+      color-mix(in srgb, var(--ink) 42%, transparent) 58%,
+      transparent 100%
+    );
+  }
+  /* One panel on each side: the copy stretches to the card's height. */
+  .hero-copy {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Both language lines are ordinary left-aligned running text: one natural
+     space between the prefix and the name, no tracking, no column padding. */
+  .hero-line {
+    font-size: var(--fs-display);
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: var(--lh-tight);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .hero-line__prefix,
+  .hero-line__name {
+    white-space: nowrap;
+  }
+  .hero-line .accent {
     color: var(--accent);
   }
-  .hero-actions {
+
+  /* ---------------------------------------------------------------------------
+     Hero spotlight
+
+     Modelled on MiMo's hero: an inverted copy of the headline covers the whole
+     hero, and the cursor cuts a liquid capsule out of it. Six trailing points
+     are eased towards the pointer, the first and last become the two ends of a
+     half-circle sweep, and the resulting polygon is written to clip-path every
+     frame. The whole hero also tilts a couple of degrees in perspective while
+     the pointer is inside. The layer is decorative (aria-hidden), never
+     focusable, and removed for coarse pointers, reduced motion and forced
+     colours.
+     --------------------------------------------------------------------------- */
+  .hero-spotlight {
+    position: relative;
+    flex: 1;
+    min-height: 0;
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 26px;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(20px, 3vw, 32px) 0;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+  /* The inverted copy spans the whole hero; its inner column mirrors the left
+     column so the English line lands exactly on top of the Chinese one. */
+  .hero-spotlight__layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: var(--ink);
+    color: var(--bg);
+    /* Nothing is revealed until the pointer arrives. */
+    clip-path: circle(0px at -300px -300px);
+    pointer-events: none;
+    will-change: clip-path;
+  }
+  /* The inverted texture must sit under the inverted headline, not on top. */
+  .hero-spotlight__layer .hero-pattern {
+    z-index: 0;
+  }
+  .hero-spotlight__layer .hero-veil {
+    z-index: 1;
+  }
+  .hero-spotlight__inner {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+    align-items: center;
+    gap: clamp(16px, 2.4vw, 32px);
+  }
+  /* Mirrors .hero-spotlight's box so both language lines share one baseline. */
+  .hero-spotlight__text {
+    position: relative;
+    z-index: 1;
+    grid-column: 1;
+    margin: 0;
+    text-align: left;
+  }
+  /* Inverted means monochrome: the accent dot would drop under 4.5:1 here. */
+  .hero-spotlight__text .accent {
+    color: inherit;
+  }
+  /* Coarse pointers, reduced motion and forced colours keep the plain headline. */
+  @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .hero {
+      cursor: auto;
+    }
+    .hero-spotlight__layer {
+      display: none;
+    }
+  }
+  /* The card is the focal point: it sits above the inverted layer. */
+  .hero-aside {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
   }
   .hero-aside .ui-card__head {
+    margin-bottom: 16px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border);
   }
@@ -739,11 +779,103 @@
     align-items: center;
     gap: 8px;
   }
-  .hero-aside__summary {
-    margin-top: 14px;
-    color: var(--ink-2);
-    font-size: var(--fs-sm);
-    line-height: var(--lh-relaxed);
+
+  /* ---------------------------------------------------------------------------
+     GitHub contribution card
+     --------------------------------------------------------------------------- */
+  .contrib-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+  }
+  .contrib-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .contrib-stats dt {
+    color: var(--ink-3);
+    font-size: var(--fs-2xs);
+  }
+  .contrib-stats dd {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xl);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: var(--lh-tight);
+  }
+  .contrib-stats__unit {
+    margin-left: 3px;
+    color: var(--ink-3);
+    font-size: var(--fs-2xs);
+    font-weight: 400;
+  }
+  .contrib-graph {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 18px 0 0;
+  }
+  .contrib-graph__months {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 3px;
+    color: var(--ink-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-label);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .contrib-graph__grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .contrib-cell {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: var(--contrib-0);
+  }
+  .contrib-cell[data-level='1'] {
+    background: var(--contrib-1);
+  }
+  .contrib-cell[data-level='2'] {
+    background: var(--contrib-2);
+  }
+  .contrib-cell[data-level='3'] {
+    background: var(--contrib-3);
+  }
+  .contrib-cell[data-level='4'] {
+    background: var(--contrib-4);
+  }
+  .contrib-legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    color: var(--ink-3);
+    font-size: var(--fs-2xs);
+  }
+  .contrib-legend__scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .contrib-legend .contrib-cell {
+    width: 11px;
+    aspect-ratio: 1;
   }
 
   /* ---------------------------------------------------------------------------
@@ -784,72 +916,181 @@
 
   /* ---------------------------------------------------------------------------
      Projects
+
+     One compact row per repository, stacked vertically. Each row is a single
+     card with a top meta line, the name, an optional description, and a bottom
+     line that pairs the tech chips with the action — no second column, so the
+     row stays tight instead of padding out.
      --------------------------------------------------------------------------- */
-  .project-layout {
+  .project-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    align-items: stretch;
   }
-  .project-card {
+  .project-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease;
+  }
+  .project-item:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+  }
+  /* Archived repositories stay listed but read as frozen: a muted card, not a
+     disabled one, so the link still works and the text keeps its contrast. */
+  .project-item--archived {
+    background: var(--surface-2);
+  }
+  .project-item--archived .project-item__title {
+    color: var(--ink-2);
+  }
+  .project-item--archived .project-spark__line {
+    stroke: var(--ink-3);
+  }
+  .project-item--archived .project-spark__dot {
+    fill: var(--ink-3);
+  }
+  .project-item--archived .project-spark__area {
+    fill: var(--ink-3);
+  }
+  /* Two cards per row. Inside each card the copy stays on the left and the
+     commit panel on the right, so the original reading order survives. The
+     panel takes a fixed share so the sparkline has room to breathe. */
+  .project-item__link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 42%, 260px);
+    align-items: stretch;
+    gap: 14px 20px;
+    height: 100%;
+    padding: 16px 18px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .project-item__body {
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    padding: 24px;
+    gap: 6px;
+  }
+  .project-item__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
   }
   .project-identity {
     display: flex;
     align-items: center;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
     min-width: 0;
   }
   .project-identity .mono {
     color: var(--ink-3);
+    font-family: var(--font-mono);
     font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
   }
-  .project-card h3 {
-    max-width: 22em;
-    margin-bottom: 12px;
-    font-size: var(--fs-xl);
-    font-weight: 600;
-    letter-spacing: -0.02em;
+  .project-item__link:hover .project-item__title {
+    color: var(--accent-hover);
+  }
+  /* The underline has to live on the inner span: the wrapper clips, so a
+     decoration on it would be cut off at both ends. */
+  .project-item__link:hover .project-item__title-text {
+    text-decoration: underline;
+  }
+  /* Chips sit at the bottom of the copy block. */
+  .project-item__body .ui-chips {
+    margin-top: auto;
+    padding-top: 4px;
   }
   .project-description {
+    display: block;
     max-width: var(--measure);
     color: var(--ink-2);
+    font-size: var(--fs-sm);
     line-height: var(--lh-relaxed);
   }
-  .project-card .ui-chips {
-    margin-top: 20px;
-  }
-  .project-card .ui-card__footer {
+  /* Commit panel: an open stat block, no border or fill, so it reads as part
+     of the card rather than a nested box. */
+  .project-item__panel {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px 24px;
-    margin-top: auto;
-    padding-top: 18px;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
   }
-  .project-actions {
+  .project-item__panel-head {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px 20px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
   }
-  .project-repository {
+  .project-item__label {
     color: var(--ink-3);
-    font-size: var(--fs-xs);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.06em;
   }
-  .project-spec {
-    padding: 20px;
-  }
-  .project-spec .ui-card__head {
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border);
-  }
-  .project-spec .ui-card__title {
+  .project-item__pushed {
+    color: var(--ink-3);
     font-family: var(--font-mono);
-    font-size: var(--fs-sm);
-    font-weight: 500;
+    font-size: var(--fs-2xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .project-item__panel-foot {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .project-spark {
+    display: block;
+    width: 100%;
+    height: 44px;
+    overflow: visible;
+  }
+  .project-spark__base {
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+  .project-spark__area {
+    fill: var(--accent);
+    opacity: 0.14;
+  }
+  .project-spark__line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .project-spark__dot {
+    fill: var(--accent);
+  }
+  .project-item__link:hover .project-spark__line {
+    stroke: var(--accent-hover);
+  }
+  .project-item__link:hover .project-spark__dot {
+    fill: var(--accent-hover);
+  }
+  .project-spark__stat {
+    color: var(--ink);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    line-height: var(--lh-tight);
+  }
+  .project-spark__unit {
+    color: var(--ink-3);
+    font-size: var(--fs-2xs);
+  }
+  .project-item__panel-empty {
+    color: var(--ink-3);
+    font-size: var(--fs-2xs);
   }
 
   /* ---------------------------------------------------------------------------
@@ -872,10 +1113,18 @@
     border-color: var(--border-strong);
     background: var(--surface-2);
   }
+  /* Copy on the left, cover on the right: one row per article. */
   .post-item__link {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 20px;
     padding: 22px 24px;
     text-decoration: none;
+  }
+  .post-item__body {
+    min-width: 0;
+    display: block;
   }
   .post-item h3 {
     margin-top: 8px;
@@ -883,6 +1132,7 @@
     font-weight: 600;
   }
   .post-item__excerpt {
+    display: block;
     max-width: var(--measure);
     margin-top: 8px;
     color: var(--ink-2);
@@ -890,112 +1140,314 @@
     line-height: var(--lh-relaxed);
   }
   .post-item__meta {
+    display: block;
     margin-top: 14px;
     color: var(--ink-3);
     font-size: var(--fs-xs);
     font-variant-numeric: tabular-nums;
   }
-  .writing-next {
-    margin-top: 14px;
-    color: var(--ink-3);
-    font-size: var(--fs-sm);
+  /* Cover art: an inline SVG motif, so it follows the theme and never 404s.
+     The motif is drawn with currentColor at ~60% opacity, so the base colour
+     must clear 4.5:1 against the cover fill in both themes.
+
+     The height is driven by the text column and the width follows from the
+     ratio, so the cover always matches the copy beside it. */
+  .post-item__cover {
+    height: 100%;
+    width: auto;
+    /* Cap the height, never the width: a max-width would stop aspect-ratio from
+       deriving the height and the motif would stretch. */
+    max-height: 148px;
+    align-self: center;
+    justify-self: end;
+    display: block;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--ink);
+    overflow: hidden;
+    transition:
+      border-color 120ms ease,
+      color 120ms ease;
   }
-  .writing-next strong {
-    color: var(--ink-2);
-    font-weight: 500;
+  .post-item__cover[data-cover='4:3'] {
+    aspect-ratio: 4 / 3;
+  }
+  .post-item__cover svg {
+    width: 100%;
+    height: 100%;
+  }
+  .post-item:hover .post-item__cover {
+    border-color: var(--border-strong);
   }
 
   /* ---------------------------------------------------------------------------
      Explore
+
+     A horizontal accordion, modelled on MiMo's product matrix: the cards share
+     one fixed-height row, the active one grows to `flex: 4` and the rest collapse
+     into narrow rails. Only `flex` and the title's `font-size` animate, so the row
+     never changes height and the transition stays cheap.
+
+     A collapsed card is a spine: tag and title at the top, a tall motif in the
+     middle, a chevron at the foot. The motif stands in for MiMo's product shot —
+     it gives the rail something to look at and makes the row read as a stack of
+     panels rather than six empty boxes.
      --------------------------------------------------------------------------- */
-  .explore-layout {
-    display: grid;
-    grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
-    gap: 12px;
-    align-items: start;
-  }
-  .explore-list {
-    display: grid;
+  .explore-accordion {
+    display: flex;
     gap: 10px;
-    min-width: 0;
+    height: 480px;
   }
   .explore-item {
-    display: grid;
-    gap: 4px;
-    padding: 16px 18px;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface);
     box-shadow: var(--shadow-card);
-    text-decoration: none;
+    overflow: hidden;
+    cursor: pointer;
     transition:
-      border-color 120ms ease,
-      background-color 120ms ease;
+      flex 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      border-color 160ms ease,
+      background-color 160ms ease;
   }
   .explore-item:hover {
     border-color: var(--border-strong);
+  }
+  .explore-item:not(.is-active):hover {
     background: var(--surface-2);
   }
+  /* The active card takes four fifths of what the rails give up. */
   .explore-item.is-active {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+    flex: 4 1 0;
+    border-color: var(--border-strong);
   }
-  .explore-item.is-active .ui-label {
-    color: var(--accent-hover);
+  /* The header is the disclosure: a real link to the page, and with JS the
+     control that opens the card in place. Left-aligned in both states, like
+     MiMo's product matrix — a rail that mixes centred short titles with
+     left-aligned scrolling ones looks broken. */
+  .explore-item__head {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
   }
-  .explore-item__title {
-    color: var(--ink);
-    font-size: var(--fs-base);
-    font-weight: 500;
-    line-height: var(--lh-snug);
-  }
-  .explore-item__meta {
+  .explore-item__tag {
     color: var(--ink-3);
     font-size: var(--fs-xs);
-    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 160ms ease;
   }
-  .explore-preview {
+  .explore-item.is-active .explore-item__tag {
+    color: var(--accent-hover);
+  }
+  /* Single-line headlines that scroll instead of wrapping.
+     Two surfaces share this: the explore rails (narrow by design) and the
+     project rows (a long repository name would otherwise break mid-word).
+     The wrapper clips; the inner span moves. */
+  .explore-item__title,
+  .project-item__title {
+    display: block;
+    /* `align-self: stretch` is load-bearing: both wrappers sit in a flex
+       column, and a shrunk item reports scrollWidth === clientWidth, which
+       would hide the overflow from the measurement. */
+    align-self: stretch;
+    width: 100%;
     min-width: 0;
-  }
-  .explore-panel {
-    padding: 24px;
-  }
-  .explore-panel .ui-kicker {
-    margin-bottom: 10px;
-  }
-  .explore-panel h3 {
-    font-size: var(--fs-xl);
+    overflow: hidden;
+    white-space: nowrap;
+    color: var(--ink);
     font-weight: 600;
+    line-height: var(--lh-snug);
+    transition:
+      font-size 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      letter-spacing 500ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .explore-item__title {
+    font-size: var(--fs-base);
+  }
+  .project-item__title {
+    font-size: var(--fs-lg);
+    letter-spacing: -0.01em;
+  }
+  .title-text {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  /* Centred text that overflows would lose its opening characters on both
+     sides, so an overflowing title aligns left and scrolls one way. */
+  .explore-item__title[data-overflow],
+  .project-item__title[data-overflow] {
+    text-align: left;
+  }
+  .explore-item__title[data-overflow] .title-text,
+  .project-item__title[data-overflow] .title-text {
+    animation: title-scroll var(--scroll-duration, 6s) ease-in-out infinite alternate;
+  }
+  /* Marquees running while their section is off-screen are wasted work. */
+  .explore-accordion[data-offscreen] .title-text,
+  .project-grid[data-offscreen] .title-text {
+    animation-play-state: paused;
+  }
+  @keyframes title-scroll {
+    0%,
+    12% {
+      transform: translateX(0);
+    }
+    88%,
+    100% {
+      transform: translateX(var(--scroll-distance, 0px));
+    }
+  }
+  .explore-item.is-active .explore-item__title {
+    font-size: var(--fs-2xl);
     letter-spacing: -0.02em;
   }
-  .explore-panel__summary {
+  /* The rail's motif: a tall drawing that fills whatever height the collapsed
+     card has left. It gives up its space as the body claims it, so the swap is
+     a crossfade rather than a jump. */
+  .explore-item__art {
+    flex: 1 1 0;
+    min-height: 0;
+    margin-top: 14px;
+    overflow: hidden;
+    color: var(--ink-3);
+    opacity: 0.5;
+    transition:
+      flex-grow 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      margin-top 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 200ms ease;
+  }
+  .explore-item.is-active .explore-item__art {
+    flex-grow: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
+  .explore-item__art svg {
+    width: 100%;
+    height: 100%;
+  }
+  /* The card clips its children, so the default 2px offset outline would be cut
+     off at the edges. Draw the ring inside the header instead, and mark the
+     whole card so the focus target is unmistakable. */
+  .explore-item__head:focus-visible {
+    outline-offset: -2px;
+  }
+  .explore-item:has(.explore-item__head:focus-visible) {
+    border-color: var(--accent);
+  }
+  /* Collapsed: the head becomes a spine inside the rail. */
+  .explore-item:not(.is-active) {
+    padding-inline: 12px;
+    align-items: center;
+  }
+  .explore-item:not(.is-active) .explore-item__head {
+    /* Stretched, not shrunk: the title has to span the rail so the overflow
+       can be measured. */
+    align-self: stretch;
+    align-items: flex-start;
+  }
+  /* The chevron says "this opens sideways". It collapses to nothing once the
+     card is open, so the body can use the full height. */
+  .explore-item__cue {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 28px;
+    margin-top: 12px;
+    color: var(--ink-3);
+    transition:
+      height 300ms cubic-bezier(0.23, 1, 0.32, 1),
+      margin-top 300ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 200ms ease;
+  }
+  .explore-item__cue svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+    transform: rotate(-90deg);
+  }
+  .explore-item.is-active .explore-item__cue {
+    height: 0;
+    margin-top: 0;
+    opacity: 0;
+    overflow: hidden;
+  }
+  .explore-item__body {
+    flex: 0 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      flex-grow 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      margin-top 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 200ms ease,
+      visibility 0s linear 200ms;
+  }
+  /* The body and the motif trade the same space: both sit at basis 0 and only
+     their growth flips. */
+  .explore-item.is-active .explore-item__body {
+    flex-grow: 1;
+    margin-top: 16px;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      flex-grow 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      margin-top 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 220ms ease 240ms,
+      visibility 0s;
+  }
+  .explore-item__kicker {
+    color: var(--ink-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+  .explore-item__summary {
     max-width: var(--measure);
-    margin-top: 10px;
     color: var(--ink-2);
+    font-size: var(--fs-sm);
     line-height: var(--lh-relaxed);
   }
-  .explore-panel__outline {
-    margin: 16px 0 0;
+  .explore-item__outline {
+    margin: 0;
     padding-left: 1.2em;
     color: var(--ink-3);
     font-size: var(--fs-sm);
   }
-  .explore-panel__outline li + li {
+  .explore-item__outline li + li {
     margin-top: 4px;
   }
-  .explore-panel__footer {
+  .explore-item__foot {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 12px 24px;
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
+    gap: 8px 16px;
+    margin-top: auto;
+    padding-top: 12px;
   }
-  .explore-panel__meta {
+  .explore-item__meta {
     color: var(--ink-3);
-    font-size: var(--fs-xs);
+    font-size: var(--fs-2xs);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1230,18 +1682,88 @@
      Responsive
      --------------------------------------------------------------------------- */
   @media (max-width: 960px) {
-    .hero {
+    .hero,
+    .hero-spotlight__inner {
       grid-template-columns: 1fr;
     }
-    .hero-aside {
-      max-width: 520px;
+    /* The hero stacks copy over card; the layer mirrors that row split so the
+       English line stays on top of the Chinese one. */
+    .hero-spotlight__inner {
+      grid-template-rows: minmax(220px, auto) 1fr;
     }
-    .project-layout,
-    .explore-layout {
-      grid-template-columns: 1fr;
+    .hero-spotlight__text {
+      grid-row: 1;
+    }
+    .hero-spotlight {
+      min-height: 220px;
+    }
+    /* The accordion stacks: a horizontal row cannot hold six readable cards
+       once the container is this narrow. In a column every card is a normal
+       card, so the spine, the motif and the chevron go away with it. */
+    .explore-accordion {
+      flex-direction: column;
+      height: auto;
+    }
+    .explore-item,
+    .explore-item.is-active {
+      flex: 1 1 auto;
+    }
+    .explore-item:not(.is-active) {
+      align-items: stretch;
+      padding-inline: 20px;
+    }
+    .explore-item:not(.is-active) .explore-item__head {
+      align-items: flex-start;
+      text-align: left;
+    }
+    /* Stacked cards are as wide as the column, so a title has room to wrap.
+       The marquee is a rail device; here it would only add motion to text that
+       already fits. */
+    .explore-item__title {
+      white-space: normal;
+      overflow: visible;
+      text-align: left;
+    }
+    .explore-item__title-text {
+      white-space: normal;
+      animation: none !important;
+      transform: none !important;
+    }
+    .explore-item__art,
+    .explore-item__cue {
+      display: none;
+    }
+    /* In a column the card has no fixed height, so `flex-basis: 0` would
+       collapse the body to nothing. Let the content size it instead. */
+    .explore-item__body {
+      flex: 0 0 auto;
+      display: none;
+    }
+    .explore-item.is-active .explore-item__body {
+      display: flex;
+      flex-grow: 0;
+      margin-top: 16px;
+      opacity: 1;
+      visibility: visible;
     }
     .section-note {
       max-width: 34em;
+    }
+    /* Two project cards per row stop fitting around here. */
+    .project-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* Stacked hero is much taller, so the texture needs bigger type to keep
+       the same visual weight. */
+    .hero-pattern {
+      font-size: clamp(24px, 5vw, 42px);
+    }
+  }
+
+  /* Below this width the month labels collide; the graph stays, the labels go. */
+  @media (max-width: 480px) {
+    .contrib-graph__months {
+      display: none;
     }
   }
 
@@ -1286,9 +1808,6 @@
       padding-top: 24px;
       padding-bottom: 40px;
     }
-    .hero-actions .ui-button {
-      flex: 1 1 auto;
-    }
     .section-heading {
       align-items: flex-start;
       flex-direction: column;
@@ -1298,23 +1817,23 @@
     .section-note {
       text-align: left;
     }
-    .project-card,
-    .explore-panel,
+    .project-item,
     .notfound-card {
       padding: 20px;
     }
+    .project-item {
+      padding: 0;
+    }
     .post-item__link {
       padding: 18px 20px;
+      gap: 14px;
+    }
+    .project-item__link {
+      padding: 14px 16px;
     }
     .ui-card__head {
       flex-wrap: wrap;
       row-gap: 4px;
-    }
-    .ui-timeline__item {
-      grid-template-columns: 12px minmax(0, 1fr);
-    }
-    .ui-timeline__meta {
-      grid-column: 2;
     }
     .site-footer {
       align-items: flex-start;
@@ -1335,16 +1854,59 @@
   }
 
   @media (max-width: 400px) {
-    .ui-definitions > div,
     .spec-table > div {
       grid-template-columns: 1fr;
       gap: 4px;
     }
-    .ui-definitions dd {
-      text-align: left;
+  }
+
+  @media (max-width: 480px) {
+    /* The backdrop keeps its sparse feel; only the tracking tightens a little
+       so a narrow hero still shows several repeats per row. */
+    .hero-pattern {
+      letter-spacing: 0.22em;
     }
-    .brand-copy strong {
-      font-size: var(--fs-sm);
+    .hero-pattern b {
+      margin-right: 0.45em;
+    }
+    /* Stacked card: the cover becomes a banner so the text keeps its width. */
+    .post-item__link {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    /* Same for the project row: a half-width card cannot hold two columns. */
+    .project-item__link {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .post-item__cover,
+    .post-item__cover[data-cover='4:3'] {
+      order: -1;
+      width: 100%;
+      height: auto;
+      max-height: none;
+      justify-self: stretch;
+      align-self: auto;
+    }
+    /* Keep each cover's own ratio on narrow screens too. */
+    .post-item__cover {
+      aspect-ratio: 16 / 9;
+    }
+    .post-item__cover[data-cover='4:3'] {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  /* Narrow panels need a smaller line so "ziangdotz." never clips. */
+  @media (max-width: 400px) {
+    .hero-line {
+      font-size: var(--fs-2xl);
+    }
+  }
+
+  @media (max-width: 330px) {
+    .hero-line {
+      font-size: var(--fs-xl);
     }
   }
 
@@ -1357,12 +1919,10 @@
       height: 44px;
     }
     .ui-text-link,
-    .footer-links a {
+    .back-to-top,
+    .footer-brand {
       min-height: 44px;
       align-items: center;
-    }
-    .footer-links {
-      gap: 0 20px;
     }
   }
 
@@ -1377,6 +1937,17 @@
       transition: none !important;
       animation: none !important;
     }
+    /* The title marquee is motion by definition. Without it, let the title
+       scroll by hand instead of clipping it. */
+    .explore-item__title,
+    .project-item__title {
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .explore-item__title::-webkit-scrollbar,
+    .project-item__title::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   /* Keep outlines and borders visible when the OS replaces author colors. */
@@ -1386,8 +1957,7 @@
     .explore-item,
     .ui-button,
     .ui-badge,
-    .ui-chip,
-    .ui-timeline__item {
+    .ui-chip {
       border-color: CanvasText;
     }
     .ui-button--primary {

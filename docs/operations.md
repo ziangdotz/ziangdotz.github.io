@@ -1,16 +1,60 @@
 # 运维手册
 
+## 写文章的完整流程
+
+**只写 Markdown，推上去就已经渲染好了。**
+
+```bash
+# 1. 新建（可选；也可以手动建目录）
+npm run new -- --title "文章标题" --summary "摘要" --category "分类" \
+  --tags "标签" --minutes 6 --kicker "Notes / topic"
+
+# 2. 编辑正文
+#    pages/notes&writing/文章标题/正文.md
+
+# 3. 提交并推送
+git add pages
+git commit -m "post: 文章标题"
+git push
+```
+
+推送后 GitHub Actions 会：
+
+1. `npm run build` —— 运行 `scripts/sync.cjs`，把 `正文.md` 渲染成 HTML，套上共享页头页脚，
+   生成首页卡片、`sitemap.xml`、`feed.xml`，并把可发布文件收集到 `_site/`；
+2. `npm test` —— 84 项检查（`node:test`），任何一项失败都不会发布；
+3. 把 `_site/` 作为 Pages artifact 上传并部署。
+
+本地想先看效果就 `npm run build && npm run serve`，然后访问 `_site/` 里的页面
+（或直接 `npm run sync` 后在仓库根目录起服务）。
+
+## 哪些文件是产物，不要提交
+
+`npm run build` 会生成这些文件，它们已加入 `.gitignore`：
+
+| 产物 | 来源 |
+| --- | --- |
+| `pages/**/index.html` | `正文.md` / `page.html` 渲染结果 |
+| `sitemap.xml`、`feed.xml` | 全部内容元数据 |
+| `writing/*.html`、`explore/*.html` | 旧地址跳转存根 |
+| `_site/` | 部署用的完整产物目录 |
+
+**首页 `index.html` 不是产物**：它是手写源文件，只有 `<!-- sync:... -->` 区间由生成器维护。
+
+所以仓库里只有源文件，Pages 上永远是最新渲染结果——不存在「改了 md 忘了跑 sync」这种状态。
+
 ## 部署
 
-GitHub Pages 直接从 `main` 分支根目录发布（`.nojekyll` 关闭 Jekyll 处理）。
+GitHub Pages 通过 Actions 发布（`.github/workflows/deploy.yml`）。
 
-1. 改动提交并推送到 `main`（推荐走 PR 让 CI 跑 Node 20/22 两套测试）
-2. **Settings → Pages → Deploy from a branch → main / (root)**
-3. 等待构建完成后访问 <https://ziangdotz.github.io>
+1. **Settings → Pages → Source → GitHub Actions**
+2. 推送 `main` 即触发构建与部署
+3. 等待 Actions 跑完，访问 <https://ziangdotz.github.io>
 
 发布后快速自检：
 
-- `/` 首页与 `/writing/<slug>.html` 正常
+- `/` 首页与 `/pages/notes&writing/<标题>/` 正常
+- `/writing/<旧 slug>.html` 会跳转到新地址（旧链接不 404）
 - `/this/path/does-not-exist` 返回 404 且**样式完整**（验证 404 页根绝对路径）
 - `/feed.xml`、`/sitemap.xml`、`/favicon.ico` 返回 200
 
@@ -19,6 +63,29 @@ GitHub Pages 直接从 `main` 分支根目录发布（`.nojekyll` 关闭 Jekyll 
 GitHub Pages 对静态文件设置较短的默认缓存。CSS / JS / 字体引用目前没有内容哈希，
 改版后用户可能需要强制刷新。若日后需要长期缓存，可在 `sync` 或 HTML 中给 `style.css` / `site.js`
 加 `?v=<hash>` 查询串（部署仍是纯静态）。
+
+## GitHub 贡献快照
+
+首页 Hero 右侧的贡献拼格不请求 GitHub：数据来自仓库里提交的 `assets/data/contributions.json`，
+`npm run sync` 据此渲染 `index.html` 的 `sync:contributions` 区域。刷新步骤：
+
+```bash
+npm run contributions            # 直接抓取 github.com/users/ziangdotz/contributions
+npm run sync                     # 重新生成首页卡片
+```
+
+抓取失败（网络、代理或 GitHub 改了页面结构）时，把
+<https://github.com/users/ziangdotz/contributions> 另存为 HTML，再离线解析：
+
+```bash
+node scripts/contributions.cjs --file .tmp-art/contributions.html
+npm run sync
+```
+
+需要代理时设置 `HTTPS_PROXY=http://127.0.0.1:7890`（脚本会走 CONNECT 隧道）。
+脚本会校验日历单元格的数量与总和，和 GitHub 页面上的「N contributions」不一致就直接报错，
+不会写出一份悄悄变空的快照。提交 `assets/data/contributions.json` 后，下一次部署的 `npm run build`
+会据此重渲染首页；`npm run check:sync` 可在本地确认生成器幂等、没有漂移（不写文件、不需要网络）。
 
 ## 字体子集重建
 
@@ -72,5 +139,5 @@ pyftsubset .tmp-art/InterVariable.full.woff2 \
 ## 隐私与数据
 
 - 无第三方脚本、字体、统计或 Cookie；测试检查运行时资源只指向本站或 GitHub 主页链接
-- 唯一存储键：`localStorage['site-theme']`，值为 `light` / `dark` / `system`；选回「跟随系统」时删除该键
+- 唯一存储键：`localStorage['site-theme']`，值为 `light` / `dark`；Shift + 点击主题按钮删除该键，回到跟随系统
 - 仓库内不应提交 `.env` 或任何个人数据；`.gitignore` 已排除 `.env*`、`.tmp-art/` 等

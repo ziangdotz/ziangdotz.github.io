@@ -8,6 +8,9 @@
     "serve": "python -m http.server 8000",
     "new": "node scripts/new.cjs",
     "sync": "node scripts/sync.cjs",
+    "build": "node scripts/build.cjs",
+    "contributions": "node scripts/contributions.cjs",
+    "repos": "node scripts/repos.cjs",
     "check:sync": "node scripts/sync.cjs --check",
     "test": "node --test"
   },

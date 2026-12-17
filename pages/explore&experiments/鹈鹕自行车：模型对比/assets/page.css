@@ -1,0 +1,19 @@
+/* Page-specific styles for 「鹈鹕自行车：模型对比」.
+ *
+ * This file is optional: `npm run sync` links it automatically when it exists.
+ * Everything here is scoped to this page's own content, so it never leaks into
+ * the shared stylesheet. Tokens from `assets/css/style.css` are available. */
+
+.pelican-note {
+  margin-top: 24px;
+  padding: 16px 18px;
+  border-left: 2px solid var(--accent);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+}
+
+.pelican-note strong {
+  color: var(--ink);
+}

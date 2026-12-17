@@ -24,5 +24,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-      - run: npm run check:sync
+
+      # Render first: the tests inspect the generated pages, which are build
+      # output and therefore absent from a fresh checkout.
+      - run: npm run build
+
       - run: npm test

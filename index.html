@@ -98,9 +98,6 @@
       <div class="ui-container header-inner">
         <a class="wordmark" href="#overview" aria-label="ziangdotz，返回首页">
           <span class="brand-mark" aria-hidden="true">Z</span>
-          <span class="brand-copy"
-            ><strong>ziangdotz</strong></span
-          >
         </a>
         <nav class="site-nav ui-tabs" aria-label="站内导航">
           <a lang="en" class="is-active" href="#overview" data-section="overview" aria-current="location"
@@ -131,50 +128,296 @@
     </header>
 
     <main id="content" class="ui-container site-main" tabindex="-1">
-      <section class="hero" id="overview" aria-labelledby="hero-heading">
+      <section class="hero" id="overview" aria-labelledby="hero-heading" data-hero-spotlight>
+        <!-- Shared backdrop: the name runs the full width, behind both columns. -->
+        <div class="hero-pattern" aria-hidden="true">
+          <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+          <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+          <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+          <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+          <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+          <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+          <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+          <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+          <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+          <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+        </div>
+        <div class="hero-veil" aria-hidden="true"></div>
         <div class="hero-copy">
-          <p class="ui-kicker" lang="en">Personal workspace</p>
-          <h1 id="hero-heading">
-            你好，我是 <span class="name">ziangdotz</span><span class="accent">.</span>
-          </h1>
-          <div class="hero-actions">
-            <a
-              class="ui-button ui-button--primary"
-              href="https://github.com/ziangdotz"
-              target="_blank"
-              rel="me noopener noreferrer"
-              ><svg class="ui-icon" aria-hidden="true"><use href="#icon-github"></use></svg
-              >访问 GitHub<svg class="ui-icon ui-icon--sm" aria-hidden="true">
-                <use href="#icon-arrow-up-right"></use></svg
-              ><span class="visually-hidden">（新窗口打开）</span></a
-            >
-            <a class="ui-button" href="#writing"
-              >阅读文章<svg class="ui-icon" aria-hidden="true">
-                <use href="#icon-arrow-right"></use></svg
-            ></a>
-            <a class="ui-button" href="#projects"
-              >浏览项目<svg class="ui-icon" aria-hidden="true">
-                <use href="#icon-arrow-right"></use></svg
-            ></a>
+          <div class="hero-spotlight">
+            <h1 id="hero-heading" class="hero-line">
+              <span class="hero-line__prefix">你好，我是</span>
+              <span class="hero-line__name">ziangdotz<span class="accent">.</span></span>
+            </h1>
+          </div>
+        </div>
+
+        <!-- Inverted layer over the whole hero, revealed by a cursor spotlight.
+             It carries the same texture as the backdrop, recoloured, so the
+             liquid area reads as the same surface turned inside out. The card
+             sits above it, so the panel stays the focal point. -->
+        <div class="hero-spotlight__layer" data-hero-spotlight-layer aria-hidden="true">
+          <div class="hero-pattern hero-pattern--inverted">
+            <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+            <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+            <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+            <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+            <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+            <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+            <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+            <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+            <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+            <span><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b><b>ziangdotz</b></span>
+          </div>
+          <div class="hero-veil" aria-hidden="true"></div>
+          <div class="hero-spotlight__inner">
+            <p class="hero-spotlight__text hero-line" lang="en">
+              <span class="hero-line__prefix">Hello, I'm</span>
+              <span class="hero-line__name">ziangdotz<span class="accent">.</span></span>
+            </p>
           </div>
         </div>
 
         <aside class="ui-card hero-aside" aria-labelledby="aside-title">
+          <!-- sync:contributions:start -->
           <div class="ui-card__head">
             <h2 class="ui-card__title" id="aside-title">
-              <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>此刻
+              <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>GitHub 贡献
             </h2>
-            <span class="ui-card__note mono" lang="en">updated 2026.12</span>
+            <span class="ui-card__note mono" lang="en">updated 2026.12.16</span>
           </div>
-          <p class="hero-aside__summary">
-            在整理内容边界：文章写思考，项目放作品，探索记录正在试的方向。下一步是作品详情页。
-          </p>
-          <div class="ui-card__footer">
-            <a class="ui-text-link" href="#explore"
-              >查看探索<svg class="ui-icon ui-icon--sm" aria-hidden="true">
-                <use href="#icon-arrow-right"></use></svg
-            ></a>
-          </div>
+          <dl class="contrib-stats">
+            <div>
+              <dt>近 26 周</dt>
+              <dd>44<span class="contrib-stats__unit">次</span></dd>
+            </div>
+            <div>
+              <dt>活跃天数</dt>
+              <dd>16<span class="contrib-stats__unit">天</span></dd>
+            </div>
+            <div>
+              <dt>最长连续</dt>
+              <dd>3<span class="contrib-stats__unit">天</span></dd>
+            </div>
+          </dl>
+          <figure class="contrib-graph">
+            <div class="contrib-graph__months" aria-hidden="true">
+              <span style="grid-column: span 2">Jun</span>
+              <span style="grid-column: span 4">Jul</span>
+              <span style="grid-column: span 5">Aug</span>
+              <span style="grid-column: span 4">Sep</span>
+              <span style="grid-column: span 4">Oct</span>
+              <span style="grid-column: span 5">Nov</span>
+              <span style="grid-column: span 2">Dec</span>
+            </div>
+            <div
+              class="contrib-graph__grid"
+              role="img"
+              aria-label="最近 26 周（2026-06-21 至 2026-12-16）共 44 次贡献，16 个活跃日。"
+            >
+              <span class="contrib-cell" data-level="0" title="2026-06-21 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-06-22 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-06-23 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-06-24 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-06-25 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-06-26 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-06-27 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-06-28 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-06-29 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-06-30 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-01 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-02 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-03 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-04 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-05 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-06 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-07 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-08 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-09 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-10 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-11 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-12 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-13 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-14 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-15 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-16 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-17 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-18 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-19 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-20 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-21 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-22 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-23 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-24 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-25 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-26 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-27 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-28 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-29 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-30 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-07-31 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-01 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-02 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-03 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-04 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-05 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-06 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-07 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-08 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-09 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-10 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-11 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-12 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-13 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-14 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-15 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-16 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-17 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-18 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-19 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-20 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-21 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-22 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-23 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-24 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-25 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-26 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-27 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-28 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-29 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-30 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-08-31 · 无贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-09-01 · 1 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-02 · 无贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-09-03 · 2 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-04 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-05 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-06 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-07 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-08 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-09 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-10 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-11 · 无贡献"></span>
+              <span class="contrib-cell" data-level="3" title="2026-09-12 · 5 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-13 · 无贡献"></span>
+              <span class="contrib-cell" data-level="4" title="2026-09-14 · 8 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-15 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-16 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-17 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-18 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-19 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-20 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-21 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-22 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-23 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-24 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-25 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-26 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-27 · 无贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-09-28 · 2 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-29 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-09-30 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-01 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-02 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-03 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-04 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-05 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-06 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-07 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-08 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-09 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-10 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-11 · 无贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-10-12 · 1 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-13 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-14 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-15 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-16 · 无贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-10-17 · 1 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-18 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-19 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-20 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-21 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-22 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-23 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-24 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-25 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-26 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-27 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-28 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-29 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-30 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-10-31 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-01 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-02 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-03 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-04 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-05 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-06 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-07 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-08 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-09 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-10 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-11 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-12 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-13 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-14 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-15 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-16 · 无贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-11-17 · 2 次贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-11-18 · 1 次贡献"></span>
+              <span class="contrib-cell" data-level="2" title="2026-11-19 · 3 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-20 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-21 · 无贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-11-22 · 2 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-23 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-24 · 无贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-11-25 · 2 次贡献"></span>
+              <span class="contrib-cell" data-level="3" title="2026-11-26 · 5 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-27 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-28 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-11-29 · 无贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-11-30 · 2 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-01 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-02 · 无贡献"></span>
+              <span class="contrib-cell" data-level="3" title="2026-12-03 · 5 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-04 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-05 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-06 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-07 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-08 · 无贡献"></span>
+              <span class="contrib-cell" data-level="1" title="2026-12-09 · 2 次贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-10 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-11 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-12 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-13 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-14 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-15 · 无贡献"></span>
+              <span class="contrib-cell" data-level="0" title="2026-12-16 · 无贡献"></span>
+            </div>
+            <figcaption class="contrib-legend">
+              <span class="contrib-legend__scale">
+                <span>少</span>
+                <span class="contrib-cell" data-level="0" aria-hidden="true"></span>
+                <span class="contrib-cell" data-level="1" aria-hidden="true"></span>
+                <span class="contrib-cell" data-level="2" aria-hidden="true"></span>
+                <span class="contrib-cell" data-level="3" aria-hidden="true"></span>
+                <span class="contrib-cell" data-level="4" aria-hidden="true"></span>
+                <span>多</span>
+              </span>
+              <a
+                class="ui-text-link"
+                href="https://github.com/ziangdotz"
+                target="_blank"
+                rel="me noopener noreferrer"
+                ><svg class="ui-icon" aria-hidden="true"><use href="#icon-github"></use></svg
+                >GitHub 主页<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                  <use href="#icon-arrow-up-right"></use></svg
+                ><span class="visually-hidden">（新窗口打开）</span></a
+              >
+            </figcaption>
+          </figure>
+          <!-- sync:contributions:end -->
         </aside>
       </section>
 
@@ -193,32 +436,68 @@
         <div class="post-list">
           <!-- sync:posts:start -->
           <article class="post-item">
-            <a class="post-item__link" href="writing/design-tokens.html">
-              <p class="ui-label">设计取舍</p>
-              <h3>一套能撑住深浅色的设计变量</h3>
-              <p class="post-item__excerpt">
-                颜色、字号、行宽与圆角如何收敛到一层 token，让浅色和深色共享同一套结构，而不是两份互相追不上的样式。
-              </p>
-              <p class="post-item__meta">2026.12 · 约 7 分钟</p>
+            <a class="post-item__link" href="/pages/notes%26writing/%E4%B8%80%E5%A5%97%E8%83%BD%E6%92%91%E4%BD%8F%E6%B7%B1%E6%B5%85%E8%89%B2%E7%9A%84%E8%AE%BE%E8%AE%A1%E5%8F%98%E9%87%8F/">
+              <span class="post-item__body">
+                <span class="ui-label">设计取舍</span>
+                <h3>一套能撑住深浅色的设计变量</h3>
+                <span class="post-item__excerpt">
+                  颜色、字号、行宽与圆角如何收敛到一层 token，让浅色和深色共享同一套结构，而不是两份互相追不上的样式。
+                </span>
+                <span class="post-item__meta">2026.12 · 约 7 分钟</span>
+              </span>
+                        <span class="post-item__cover" data-cover="16:9" aria-hidden="true">
+            <svg viewBox="0 0 160 90" role="presentation" focusable="false">
+              <g fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55">
+                <circle cx="66" cy="24" r="27" />
+                <circle cx="66" cy="24" r="40" />
+                <circle cx="66" cy="24" r="52" />
+                <circle cx="66" cy="24" r="65" />
+              </g>
+              <circle cx="66" cy="24" r="7" fill="currentColor" opacity="0.9" />
+            </svg>
+          </span>
             </a>
           </article>
 
           <article class="post-item">
-            <a class="post-item__link" href="writing/no-build-personal-site.html">
-              <p class="ui-label">工程取舍</p>
-              <h3>为什么这个站点没有构建步骤</h3>
-              <p class="post-item__excerpt">
-                没有打包、没有依赖、没有构建缓存。原生三件套加一个测试脚本，如何撑起一个可以长期维护的个人主页。
-              </p>
-              <p class="post-item__meta">2026.12 · 约 6 分钟</p>
+            <a class="post-item__link" href="/pages/notes%26writing/%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%99%E4%B8%AA%E7%AB%99%E7%82%B9%E6%B2%A1%E6%9C%89%E6%9E%84%E5%BB%BA%E6%AD%A5%E9%AA%A4/">
+              <span class="post-item__body">
+                <span class="ui-label">工程取舍</span>
+                <h3>为什么这个站点没有构建步骤</h3>
+                <span class="post-item__excerpt">
+                  没有打包器、没有依赖、没有构建缓存。原生三件套加零依赖的生成脚本与测试，如何撑起一个可以长期维护的个人主页。
+                </span>
+                <span class="post-item__meta">2026.12 · 约 6 分钟</span>
+              </span>
+                        <span class="post-item__cover" data-cover="4:3" aria-hidden="true">
+            <svg viewBox="0 0 120 90" role="presentation" focusable="false">
+              <g stroke="currentColor" stroke-width="1.1" opacity="0.5">
+                <line x1="-90" y1="90" x2="0" y2="0" />
+                <line x1="-77" y1="90" x2="13" y2="0" />
+                <line x1="-64" y1="90" x2="26" y2="0" />
+                <line x1="-51" y1="90" x2="39" y2="0" />
+                <line x1="-38" y1="90" x2="52" y2="0" />
+                <line x1="-25" y1="90" x2="65" y2="0" />
+                <line x1="-12" y1="90" x2="78" y2="0" />
+                <line x1="1" y1="90" x2="91" y2="0" />
+                <line x1="14" y1="90" x2="104" y2="0" />
+                <line x1="27" y1="90" x2="117" y2="0" />
+                <line x1="40" y1="90" x2="130" y2="0" />
+                <line x1="53" y1="90" x2="143" y2="0" />
+                <line x1="66" y1="90" x2="156" y2="0" />
+                <line x1="79" y1="90" x2="169" y2="0" />
+                <line x1="92" y1="90" x2="182" y2="0" />
+                <line x1="105" y1="90" x2="195" y2="0" />
+                <line x1="118" y1="90" x2="208" y2="0" />
+                <line x1="131" y1="90" x2="221" y2="0" />
+                <line x1="144" y1="90" x2="234" y2="0" />
+              </g>
+            </svg>
+          </span>
             </a>
           </article>
           <!-- sync:posts:end -->
         </div>
-
-        <p class="writing-next">
-          <strong>接下来想写：</strong>把这份静态站点的无障碍检查整理成可复用的清单。
-        </p>
       </section>
 
       <section class="content-section" id="projects" aria-labelledby="projects-heading">
@@ -233,79 +512,205 @@
           <p class="section-note">从问题出发，把想法变成作品。</p>
         </div>
 
-        <div class="project-layout">
-          <article class="ui-card project-card">
-            <div class="ui-card__head">
-              <div class="project-identity">
-                <span class="mono" lang="en">PROJECT / 001</span>
-                <span class="ui-badge ui-badge--accent"
-                  ><span class="ui-dot ui-dot--accent" aria-hidden="true"></span>持续迭代</span
-                >
-              </div>
-              <span class="ui-card__note mono" lang="en">public</span>
-            </div>
-            <h3>个人主页与知识空间</h3>
-            <p class="project-description">
-              一个不依赖框架的个人主页：原生 HTML、CSS 与 JavaScript，一个样式表、一个脚本，改完直接推送即可发布。它同时是一次关于排版、颜色变量与无障碍细节的练习，页面本身就是这些取舍的结果。
-            </p>
-            <ul class="ui-chips" aria-label="项目技术">
-              <li class="ui-chip">HTML</li>
-              <li class="ui-chip">CSS</li>
-              <li class="ui-chip">JavaScript</li>
-              <li class="ui-chip">GitHub Pages</li>
-            </ul>
-            <div class="ui-card__footer">
-              <div class="project-actions">
-                <a class="ui-text-link" href="writing/design-tokens.html"
-                  >阅读设计说明<svg class="ui-icon ui-icon--sm" aria-hidden="true">
-                    <use href="#icon-arrow-right"></use></svg
-                ></a>
-                <a
-                  class="ui-text-link ui-text-link--muted"
-                  href="https://github.com/ziangdotz/ziangdotz.github.io"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >查看源码<svg class="ui-icon ui-icon--sm" aria-hidden="true">
-                    <use href="#icon-arrow-up-right"></use></svg
-                  ><span class="visually-hidden">（新窗口打开）</span></a
-                >
-              </div>
-              <span class="project-repository mono" lang="en">ziangdotz/ziangdotz.github.io</span>
-            </div>
+        <div class="project-grid">
+          <!-- sync:projects:start -->
+          <article class="project-item">
+            <a class="project-item__link" href="https://github.com/ziangdotz/ziangdotz.github.io" target="_blank" rel="noopener noreferrer">
+              <span class="project-item__body">
+                <span class="project-item__head">
+                  <span class="project-identity">
+                    <span class="mono" lang="en">PROJECT / 001</span>
+                    <span class="ui-badge ui-badge--accent">
+                      <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>持续迭代
+                    </span>
+                  </span>
+                </span>
+                <span class="project-item__title">
+                  <span class="project-item__title-text title-text">ziangdotz.github.io</span>
+                </span>
+                <span class="project-description">HTML 项目，近半年有提交。</span>
+                <span class="ui-chips" aria-hidden="true">
+                  <span class="ui-chip">HTML</span>
+                </span>
+              </span>
+              <span class="project-item__panel">
+                <span class="project-item__panel-head">
+                  <span class="project-item__label">提交活跃度</span>
+                  <span class="project-item__pushed mono" lang="en">2026.12</span>
+                </span>
+                <svg class="project-spark" viewBox="0 0 220 44" role="presentation" focusable="false">
+                  <line class="project-spark__base" x1="4" y1="40" x2="216" y2="40" />
+                  <path class="project-spark__area" d="M4 40 L12.5 40 L21 40 L29.4 40 L37.9 40 L46.4 40 L54.9 40 L63.4 40 L71.8 40 L80.3 40 L88.8 40 L97.3 40 L105.8 40 L114.2 40 L122.7 40 L131.2 40 L139.7 40 L148.2 40 L156.6 40 L165.1 40 L173.6 40 L182.1 40 L190.6 40 L199 16 L207.5 4 L216 40 L216 40 L4 40 Z" />
+                  <path class="project-spark__line" d="M4 40 L12.5 40 L21 40 L29.4 40 L37.9 40 L46.4 40 L54.9 40 L63.4 40 L71.8 40 L80.3 40 L88.8 40 L97.3 40 L105.8 40 L114.2 40 L122.7 40 L131.2 40 L139.7 40 L148.2 40 L156.6 40 L165.1 40 L173.6 40 L182.1 40 L190.6 40 L199 16 L207.5 4 L216 40" />
+                  <circle class="project-spark__dot" cx="216" cy="40" r="2.4" />
+                </svg>
+                <span class="project-item__panel-foot">
+                  <span class="project-spark__stat mono" lang="en">5</span>
+                  <span class="project-spark__unit">次提交 / 26 周</span>
+                </span>
+              </span>
+              <span class="visually-hidden">（新窗口打开）</span>
+            </a>
           </article>
 
-          <aside class="ui-card project-spec" aria-labelledby="project-spec-title">
-            <div class="ui-card__head">
-              <h3 class="ui-card__title" id="project-spec-title" lang="en">project.config</h3>
-              <span class="ui-card__note">read-only</span>
-            </div>
-            <dl class="ui-definitions ui-definitions--mono" lang="en">
-              <div>
-                <dt>type</dt>
-                <dd>static site</dd>
-              </div>
-              <div>
-                <dt>runtime</dt>
-                <dd>browser / native</dd>
-              </div>
-              <div>
-                <dt>build step</dt>
-                <dd>none</dd>
-              </div>
-              <div>
-                <dt>theme</dt>
-                <dd>light + dark</dd>
-              </div>
-              <div>
-                <dt>quality gate</dt>
-                <dd>node:test</dd>
-              </div>
-              <div>
-                <dt>deployment</dt>
-                <dd>GitHub Pages</dd>
-              </div>
-            </dl>
-          </aside>
+          <article class="project-item">
+            <a class="project-item__link" href="https://github.com/ziangdotz/oh-opencode-magpie-sync" target="_blank" rel="noopener noreferrer">
+              <span class="project-item__body">
+                <span class="project-item__head">
+                  <span class="project-identity">
+                    <span class="mono" lang="en">PROJECT / 002</span>
+                    <span class="ui-badge ui-badge--accent">
+                      <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>持续迭代
+                    </span>
+                  </span>
+                </span>
+                <span class="project-item__title">
+                  <span class="project-item__title-text title-text">oh-opencode-magpie-sync</span>
+                </span>
+                <span class="project-description">TypeScript 项目，MIT 许可，近半年有提交。</span>
+                <span class="ui-chips" aria-hidden="true">
+                  <span class="ui-chip">TypeScript</span>
+                  <span class="ui-chip">MIT</span>
+                </span>
+              </span>
+              <span class="project-item__panel">
+                <span class="project-item__panel-head">
+                  <span class="project-item__label">提交活跃度</span>
+                  <span class="project-item__pushed mono" lang="en">2026.12</span>
+                </span>
+                <svg class="project-spark" viewBox="0 0 220 44" role="presentation" focusable="false">
+                  <line class="project-spark__base" x1="4" y1="40" x2="216" y2="40" />
+                  <path class="project-spark__area" d="M4 40 L12.5 40 L21 40 L29.4 40 L37.9 40 L46.4 40 L54.9 40 L63.4 40 L71.8 40 L80.3 40 L88.8 40 L97.3 40 L105.8 40 L114.2 40 L122.7 40 L131.2 40 L139.7 40 L148.2 40 L156.6 40 L165.1 40 L173.6 40 L182.1 40 L190.6 4 L199 4 L207.5 4 L216 40 L216 40 L4 40 Z" />
+                  <path class="project-spark__line" d="M4 40 L12.5 40 L21 40 L29.4 40 L37.9 40 L46.4 40 L54.9 40 L63.4 40 L71.8 40 L80.3 40 L88.8 40 L97.3 40 L105.8 40 L114.2 40 L122.7 40 L131.2 40 L139.7 40 L148.2 40 L156.6 40 L165.1 40 L173.6 40 L182.1 40 L190.6 4 L199 4 L207.5 4 L216 40" />
+                  <circle class="project-spark__dot" cx="216" cy="40" r="2.4" />
+                </svg>
+                <span class="project-item__panel-foot">
+                  <span class="project-spark__stat mono" lang="en">6</span>
+                  <span class="project-spark__unit">次提交 / 26 周</span>
+                </span>
+              </span>
+              <span class="visually-hidden">（新窗口打开）</span>
+            </a>
+          </article>
+
+          <article class="project-item">
+            <a class="project-item__link" href="https://github.com/ziangdotz/z_est_python" target="_blank" rel="noopener noreferrer">
+              <span class="project-item__body">
+                <span class="project-item__head">
+                  <span class="project-identity">
+                    <span class="mono" lang="en">PROJECT / 003</span>
+                    <span class="ui-badge ui-badge--accent">
+                      <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>持续迭代
+                    </span>
+                  </span>
+                </span>
+                <span class="project-item__title">
+                  <span class="project-item__title-text title-text">z_est_python</span>
+                </span>
+                <span class="project-description">Python 项目，近半年有提交。</span>
+                <span class="ui-chips" aria-hidden="true">
+                  <span class="ui-chip">Python</span>
+                </span>
+              </span>
+              <span class="project-item__panel">
+                <span class="project-item__panel-head">
+                  <span class="project-item__label">提交活跃度</span>
+                  <span class="project-item__pushed mono" lang="en">2026.11</span>
+                </span>
+                <svg class="project-spark" viewBox="0 0 220 44" role="presentation" focusable="false">
+                  <line class="project-spark__base" x1="4" y1="40" x2="216" y2="40" />
+                  <path class="project-spark__area" d="M4 40 L12.5 40 L21 40 L29.4 40 L37.9 40 L46.4 40 L54.9 40 L63.4 40 L71.8 40 L80.3 40 L88.8 40 L97.3 16 L105.8 4 L114.2 40 L122.7 16 L131.2 40 L139.7 40 L148.2 40 L156.6 40 L165.1 40 L173.6 40 L182.1 40 L190.6 28 L199 40 L207.5 40 L216 40 L216 40 L4 40 Z" />
+                  <path class="project-spark__line" d="M4 40 L12.5 40 L21 40 L29.4 40 L37.9 40 L46.4 40 L54.9 40 L63.4 40 L71.8 40 L80.3 40 L88.8 40 L97.3 16 L105.8 4 L114.2 40 L122.7 16 L131.2 40 L139.7 40 L148.2 40 L156.6 40 L165.1 40 L173.6 40 L182.1 40 L190.6 28 L199 40 L207.5 40 L216 40" />
+                  <circle class="project-spark__dot" cx="216" cy="40" r="2.4" />
+                </svg>
+                <span class="project-item__panel-foot">
+                  <span class="project-spark__stat mono" lang="en">8</span>
+                  <span class="project-spark__unit">次提交 / 26 周</span>
+                </span>
+              </span>
+              <span class="visually-hidden">（新窗口打开）</span>
+            </a>
+          </article>
+
+          <article class="project-item">
+            <a class="project-item__link" href="https://github.com/ziangdotz/z_randomtest_go" target="_blank" rel="noopener noreferrer">
+              <span class="project-item__body">
+                <span class="project-item__head">
+                  <span class="project-identity">
+                    <span class="mono" lang="en">PROJECT / 004</span>
+                    <span class="ui-badge ui-badge--accent">
+                      <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>持续迭代
+                    </span>
+                  </span>
+                </span>
+                <span class="project-item__title">
+                  <span class="project-item__title-text title-text">z_randomtest_go</span>
+                </span>
+                <span class="project-description">Go 项目，近半年有提交。</span>
+                <span class="ui-chips" aria-hidden="true">
+                  <span class="ui-chip">Go</span>
+                </span>
+              </span>
+              <span class="project-item__panel">
+                <span class="project-item__panel-head">
+                  <span class="project-item__label">提交活跃度</span>
+                  <span class="project-item__pushed mono" lang="en">2026.11</span>
+                </span>
+                <svg class="project-spark" viewBox="0 0 220 44" role="presentation" focusable="false">
+                  <line class="project-spark__base" x1="4" y1="40" x2="216" y2="40" />
+                  <path class="project-spark__area" d="M4 40 L12.5 40 L21 40 L29.4 40 L37.9 40 L46.4 40 L54.9 40 L63.4 40 L71.8 40 L80.3 40 L88.8 36.4 L97.3 40 L105.8 4 L114.2 40 L122.7 40 L131.2 40 L139.7 36.4 L148.2 36.4 L156.6 40 L165.1 40 L173.6 40 L182.1 40 L190.6 32.8 L199 40 L207.5 40 L216 40 L216 40 L4 40 Z" />
+                  <path class="project-spark__line" d="M4 40 L12.5 40 L21 40 L29.4 40 L37.9 40 L46.4 40 L54.9 40 L63.4 40 L71.8 40 L80.3 40 L88.8 36.4 L97.3 40 L105.8 4 L114.2 40 L122.7 40 L131.2 40 L139.7 36.4 L148.2 36.4 L156.6 40 L165.1 40 L173.6 40 L182.1 40 L190.6 32.8 L199 40 L207.5 40 L216 40" />
+                  <circle class="project-spark__dot" cx="216" cy="40" r="2.4" />
+                </svg>
+                <span class="project-item__panel-foot">
+                  <span class="project-spark__stat mono" lang="en">15</span>
+                  <span class="project-spark__unit">次提交 / 26 周</span>
+                </span>
+              </span>
+              <span class="visually-hidden">（新窗口打开）</span>
+            </a>
+          </article>
+
+          <article class="project-item project-item--archived">
+            <a class="project-item__link" href="https://github.com/ziangdotz/oh-opencode-llmapi-custom-headers" target="_blank" rel="noopener noreferrer">
+              <span class="project-item__body">
+                <span class="project-item__head">
+                  <span class="project-identity">
+                    <span class="mono" lang="en">PROJECT / 005</span>
+                    <span class="ui-badge">
+                      <span class="ui-dot" aria-hidden="true"></span>已归档
+                    </span>
+                  </span>
+                </span>
+                <span class="project-item__title">
+                  <span class="project-item__title-text title-text">oh-opencode-llmapi-custom-headers</span>
+                </span>
+                <span class="project-description">TypeScript 项目，MIT 许可，已归档只读。</span>
+                <span class="ui-chips" aria-hidden="true">
+                  <span class="ui-chip">TypeScript</span>
+                  <span class="ui-chip">MIT</span>
+                </span>
+              </span>
+              <span class="project-item__panel">
+                <span class="project-item__panel-head">
+                  <span class="project-item__label">提交活跃度</span>
+                  <span class="project-item__pushed mono" lang="en">2026.12</span>
+                </span>
+                <svg class="project-spark" viewBox="0 0 220 44" role="presentation" focusable="false">
+                  <line class="project-spark__base" x1="4" y1="40" x2="216" y2="40" />
+                  <path class="project-spark__area" d="M4 40 L12.5 40 L21 40 L29.4 40 L37.9 40 L46.4 40 L54.9 40 L63.4 40 L71.8 40 L80.3 40 L88.8 40 L97.3 40 L105.8 40 L114.2 40 L122.7 40 L131.2 40 L139.7 40 L148.2 40 L156.6 40 L165.1 40 L173.6 40 L182.1 4 L190.6 22 L199 4 L207.5 4 L216 40 L216 40 L4 40 Z" />
+                  <path class="project-spark__line" d="M4 40 L12.5 40 L21 40 L29.4 40 L37.9 40 L46.4 40 L54.9 40 L63.4 40 L71.8 40 L80.3 40 L88.8 40 L97.3 40 L105.8 40 L114.2 40 L122.7 40 L131.2 40 L139.7 40 L148.2 40 L156.6 40 L165.1 40 L173.6 40 L182.1 4 L190.6 22 L199 4 L207.5 4 L216 40" />
+                  <circle class="project-spark__dot" cx="216" cy="40" r="2.4" />
+                </svg>
+                <span class="project-item__panel-foot">
+                  <span class="project-spark__stat mono" lang="en">7</span>
+                  <span class="project-spark__unit">次提交 / 26 周</span>
+                </span>
+              </span>
+              <span class="visually-hidden">（新窗口打开）</span>
+            </a>
+          </article>
+          <!-- sync:projects:end -->
         </div>
       </section>
 
@@ -321,94 +726,409 @@
           <p class="section-note">沿着好奇心的方向，记录正在试的想法。</p>
         </div>
 
-        <div class="explore-layout">
-          <div
-            class="explore-list"
-            role="tablist"
-            aria-label="探索主题"
-            aria-orientation="vertical"
+        <div class="explore-accordion">
+          <!-- sync:explore:start -->
+          <article
+            class="explore-item is-active"
+            id="explore-鹈鹕自行车：模型对比"
+            data-explore-target="explore-鹈鹕自行车：模型对比"
           >
-            <!-- sync:explore:start -->
             <a
-              class="explore-item is-active"
-              id="explore-pelican-bicycle-tab"
-              href="explore/pelican-bicycle.html"
-              role="tab"
-              aria-controls="explore-pelican-bicycle-panel"
-              aria-selected="true"
-              data-explore-target="explore-pelican-bicycle"
+              class="explore-item__head"
+              href="/pages/explore%26experiments/%E9%B9%88%E9%B9%95%E8%87%AA%E8%A1%8C%E8%BD%A6%EF%BC%9A%E6%A8%A1%E5%9E%8B%E5%AF%B9%E6%AF%94/"
+              id="explore-鹈鹕自行车：模型对比-head"
+              aria-controls="explore-鹈鹕自行车：模型对比-panel"
+              aria-expanded="true"
+              data-explore-head="explore-鹈鹕自行车：模型对比"
             >
-              <span class="ui-label">模型</span>
-              <span class="explore-item__title">鹈鹕自行车：模型对比</span>
-              <span class="explore-item__meta">2026.12</span>
+              <span class="explore-item__tag">模型</span>
+                <span class="explore-item__title">
+                  <span class="explore-item__title-text title-text">鹈鹕自行车：模型对比</span>
+                </span>
             </a>
-            <a
-              class="explore-item"
-              id="explore-useless-blank-page-tab"
-              href="explore/useless-blank-page.html"
-              role="tab"
-              aria-controls="explore-useless-blank-page-panel"
-              aria-selected="false"
-              data-explore-target="explore-useless-blank-page"
+            <span class="explore-item__art" aria-hidden="true">
+              <svg viewBox="0 0 60 200" role="presentation" focusable="false">
+                <g fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.7">
+                  <circle cx="30" cy="68" r="17" />
+                  <circle cx="30" cy="68" r="25" />
+                  <circle cx="30" cy="68" r="34" />
+                  <circle cx="30" cy="68" r="42" />
+                  <circle cx="30" cy="68" r="50" />
+                </g>
+                <circle cx="30" cy="68" r="2.5" fill="currentColor" />
+              </svg>
+            </span>
+            <div
+              class="explore-item__body"
+              id="explore-鹈鹕自行车：模型对比-panel"
+              role="region"
+              aria-labelledby="explore-鹈鹕自行车：模型对比-head"
             >
-              <span class="ui-label">实验</span>
-              <span class="explore-item__title">无用空白页面</span>
-              <span class="explore-item__meta">2026.12</span>
-            </a>
-            <!-- sync:explore:end -->
-          </div>
-
-          <div class="explore-preview">
-            <!-- sync:explore-preview:start -->
-            <article
-              class="ui-card explore-panel"
-              id="explore-pelican-bicycle-panel"
-              role="tabpanel"
-              aria-labelledby="explore-pelican-bicycle-tab"
-              data-explore-panel="explore-pelican-bicycle"
-            >
-              <p class="ui-kicker" lang="en">Explore / pelican</p>
-              <h3>鹈鹕自行车：模型对比</h3>
-              <p class="explore-panel__summary">让不同模型画同一只骑自行车的鹈鹕，看看它们各自把哪些细节当真了。</p>
-              <ul class="explore-panel__outline">
-                <li>看什么</li>
-                <li>模型对比</li>
-                <li>几个共同点</li>
-                <li>下一处想试的</li>
-              </ul>
-              <div class="ui-card__footer explore-panel__footer">
-                <span class="explore-panel__meta">2026.12 · 预览</span>
-                <a class="ui-text-link" href="explore/pelican-bicycle.html"
+              <p class="explore-item__kicker" lang="en">Explore / pelican</p>
+              <p class="explore-item__summary">让不同模型画同一只骑自行车的鹈鹕，看看它们各自把哪些细节当真了。</p>
+              <div class="explore-item__foot">
+                <span class="explore-item__meta">2026.12</span>
+                <a class="ui-text-link explore-item__open" href="/pages/explore%26experiments/%E9%B9%88%E9%B9%95%E8%87%AA%E8%A1%8C%E8%BD%A6%EF%BC%9A%E6%A8%A1%E5%9E%8B%E5%AF%B9%E6%AF%94/"
                   >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
                     <use href="#icon-arrow-right"></use></svg
                 ></a>
               </div>
-            </article>
-            <article
-              class="ui-card explore-panel"
-              id="explore-useless-blank-page-panel"
-              role="tabpanel"
-              aria-labelledby="explore-useless-blank-page-tab"
-              data-explore-panel="explore-useless-blank-page" hidden
+            </div>
+            <span class="explore-item__cue" aria-hidden="true">
+              <svg viewBox="0 0 12 12" focusable="false">
+                <path d="M10.25 4.72 9.55 4.01 6.01 7.55 2.48 4.01 1.77 4.72 5.66 8.61 6.01 8.96Z" />
+              </svg>
+            </span>
+          </article>
+          <article
+            class="explore-item"
+            id="explore-无用空白页面"
+            data-explore-target="explore-无用空白页面"
+          >
+            <a
+              class="explore-item__head"
+              href="/pages/explore%26experiments/%E6%97%A0%E7%94%A8%E7%A9%BA%E7%99%BD%E9%A1%B5%E9%9D%A2/"
+              id="explore-无用空白页面-head"
+              aria-controls="explore-无用空白页面-panel"
+              aria-expanded="false"
+              data-explore-head="explore-无用空白页面"
             >
-              <p class="ui-kicker" lang="en">Explore / blank</p>
-              <h3>无用空白页面</h3>
-              <p class="explore-panel__summary">一个什么都不做的页面：没有内容，没有按钮，也没有目的，只是留一块白。</p>
-              <ul class="explore-panel__outline">
-                <li>为什么留一个空页面</li>
-                <li>它不做什么</li>
-                <li>下一处想试的</li>
-              </ul>
-              <div class="ui-card__footer explore-panel__footer">
-                <span class="explore-panel__meta">2026.12 · 预览</span>
-                <a class="ui-text-link" href="explore/useless-blank-page.html"
+              <span class="explore-item__tag">实验</span>
+                <span class="explore-item__title">
+                  <span class="explore-item__title-text title-text">无用空白页面</span>
+                </span>
+            </a>
+            <span class="explore-item__art" aria-hidden="true">
+              <svg viewBox="0 0 60 200" role="presentation" focusable="false">
+                <g stroke="currentColor" stroke-width="1" opacity="0.6">
+                  <line x1="0" y1="0" x2="0" y2="200" />
+                  <line x1="11" y1="0" x2="11" y2="200" />
+                  <line x1="22" y1="0" x2="22" y2="200" />
+                  <line x1="33" y1="0" x2="33" y2="200" />
+                  <line x1="44" y1="0" x2="44" y2="200" />
+                  <line x1="55" y1="0" x2="55" y2="200" />
+                  <line x1="66" y1="0" x2="66" y2="200" />
+                </g>
+              </svg>
+            </span>
+            <div
+              class="explore-item__body"
+              id="explore-无用空白页面-panel"
+              role="region"
+              aria-labelledby="explore-无用空白页面-head"
+            >
+              <p class="explore-item__kicker" lang="en">Explore / blank</p>
+              <p class="explore-item__summary">一个什么都不做的页面：没有内容，没有按钮，也没有目的，只是留一块白。</p>
+              <div class="explore-item__foot">
+                <span class="explore-item__meta">2026.12</span>
+                <a class="ui-text-link explore-item__open" href="/pages/explore%26experiments/%E6%97%A0%E7%94%A8%E7%A9%BA%E7%99%BD%E9%A1%B5%E9%9D%A2/"
                   >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
                     <use href="#icon-arrow-right"></use></svg
                 ></a>
               </div>
-            </article>
-            <!-- sync:explore-preview:end -->
-          </div>
+            </div>
+            <span class="explore-item__cue" aria-hidden="true">
+              <svg viewBox="0 0 12 12" focusable="false">
+                <path d="M10.25 4.72 9.55 4.01 6.01 7.55 2.48 4.01 1.77 4.72 5.66 8.61 6.01 8.96Z" />
+              </svg>
+            </span>
+          </article>
+          <article
+            class="explore-item"
+            id="explore-光标拖尾的实验"
+            data-explore-target="explore-光标拖尾的实验"
+          >
+            <a
+              class="explore-item__head"
+              href="/pages/explore%26experiments/%E5%85%89%E6%A0%87%E6%8B%96%E5%B0%BE%E7%9A%84%E5%AE%9E%E9%AA%8C/"
+              id="explore-光标拖尾的实验-head"
+              aria-controls="explore-光标拖尾的实验-panel"
+              aria-expanded="false"
+              data-explore-head="explore-光标拖尾的实验"
+            >
+              <span class="explore-item__tag">交互</span>
+                <span class="explore-item__title">
+                  <span class="explore-item__title-text title-text">光标拖尾的实验</span>
+                </span>
+            </a>
+            <span class="explore-item__art" aria-hidden="true">
+              <svg viewBox="0 0 60 200" role="presentation" focusable="false">
+                  <circle cx="6.5" cy="6.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="19.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="32.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="45.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="58.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="71.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="84.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="97.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="110.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="123.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="136.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="149.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="162.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="175.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="6.5" cy="188.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="6.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="19.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="32.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="45.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="58.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="71.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="84.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="97.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="110.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="123.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="136.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="149.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="162.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="175.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="19.5" cy="188.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="6.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="19.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="32.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="45.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="58.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="71.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="84.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="97.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="110.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="123.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="136.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="149.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="162.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="175.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="32.5" cy="188.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="6.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="19.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="32.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="45.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="58.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="71.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="84.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="97.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="110.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="123.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="136.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="149.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="162.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="175.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="45.5" cy="188.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="6.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="19.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="32.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="45.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="58.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="71.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="84.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="97.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="110.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="123.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="136.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="149.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="162.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="175.5" r="1.3" fill="currentColor" opacity="0.6" />
+                  <circle cx="58.5" cy="188.5" r="1.3" fill="currentColor" opacity="0.6" />
+              </svg>
+            </span>
+            <div
+              class="explore-item__body"
+              id="explore-光标拖尾的实验-panel"
+              role="region"
+              aria-labelledby="explore-光标拖尾的实验-head"
+            >
+              <p class="explore-item__kicker" lang="en">Explore / cursor</p>
+              <p class="explore-item__summary">把鼠标移动的轨迹留在页面上，看它像墨水、像烟，还是像一串没擦干净的痕迹。</p>
+              <div class="explore-item__foot">
+                <span class="explore-item__meta">2026.12</span>
+                <a class="ui-text-link explore-item__open" href="/pages/explore%26experiments/%E5%85%89%E6%A0%87%E6%8B%96%E5%B0%BE%E7%9A%84%E5%AE%9E%E9%AA%8C/"
+                  >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                    <use href="#icon-arrow-right"></use></svg
+                ></a>
+              </div>
+            </div>
+            <span class="explore-item__cue" aria-hidden="true">
+              <svg viewBox="0 0 12 12" focusable="false">
+                <path d="M10.25 4.72 9.55 4.01 6.01 7.55 2.48 4.01 1.77 4.72 5.66 8.61 6.01 8.96Z" />
+              </svg>
+            </span>
+          </article>
+          <article
+            class="explore-item"
+            id="explore-安静的滚动"
+            data-explore-target="explore-安静的滚动"
+          >
+            <a
+              class="explore-item__head"
+              href="/pages/explore%26experiments/%E5%AE%89%E9%9D%99%E7%9A%84%E6%BB%9A%E5%8A%A8/"
+              id="explore-安静的滚动-head"
+              aria-controls="explore-安静的滚动-panel"
+              aria-expanded="false"
+              data-explore-head="explore-安静的滚动"
+            >
+              <span class="explore-item__tag">排版</span>
+                <span class="explore-item__title">
+                  <span class="explore-item__title-text title-text">安静的滚动</span>
+                </span>
+            </a>
+            <span class="explore-item__art" aria-hidden="true">
+              <svg viewBox="0 0 60 200" role="presentation" focusable="false">
+                <g stroke="currentColor" stroke-width="1" opacity="0.55">
+                  <line x1="-200" y1="200" x2="0" y2="0" />
+                  <line x1="-189" y1="200" x2="11" y2="0" />
+                  <line x1="-178" y1="200" x2="22" y2="0" />
+                  <line x1="-167" y1="200" x2="33" y2="0" />
+                  <line x1="-156" y1="200" x2="44" y2="0" />
+                  <line x1="-145" y1="200" x2="55" y2="0" />
+                  <line x1="-134" y1="200" x2="66" y2="0" />
+                  <line x1="-123" y1="200" x2="77" y2="0" />
+                  <line x1="-112" y1="200" x2="88" y2="0" />
+                  <line x1="-101" y1="200" x2="99" y2="0" />
+                  <line x1="-90" y1="200" x2="110" y2="0" />
+                  <line x1="-79" y1="200" x2="121" y2="0" />
+                  <line x1="-68" y1="200" x2="132" y2="0" />
+                  <line x1="-57" y1="200" x2="143" y2="0" />
+                  <line x1="-46" y1="200" x2="154" y2="0" />
+                  <line x1="-35" y1="200" x2="165" y2="0" />
+                  <line x1="-24" y1="200" x2="176" y2="0" />
+                  <line x1="-13" y1="200" x2="187" y2="0" />
+                  <line x1="-2" y1="200" x2="198" y2="0" />
+                  <line x1="9" y1="200" x2="209" y2="0" />
+                  <line x1="20" y1="200" x2="220" y2="0" />
+                  <line x1="31" y1="200" x2="231" y2="0" />
+                  <line x1="42" y1="200" x2="242" y2="0" />
+                  <line x1="53" y1="200" x2="253" y2="0" />
+                  <line x1="64" y1="200" x2="264" y2="0" />
+                </g>
+              </svg>
+            </span>
+            <div
+              class="explore-item__body"
+              id="explore-安静的滚动-panel"
+              role="region"
+              aria-labelledby="explore-安静的滚动-head"
+            >
+              <p class="explore-item__kicker" lang="en">Explore / scroll</p>
+              <p class="explore-item__summary">去掉所有滚动动效之后，页面反而更容易读完。一次关于「不做什么」的取舍记录。</p>
+              <div class="explore-item__foot">
+                <span class="explore-item__meta">2026.12</span>
+                <a class="ui-text-link explore-item__open" href="/pages/explore%26experiments/%E5%AE%89%E9%9D%99%E7%9A%84%E6%BB%9A%E5%8A%A8/"
+                  >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                    <use href="#icon-arrow-right"></use></svg
+                ></a>
+              </div>
+            </div>
+            <span class="explore-item__cue" aria-hidden="true">
+              <svg viewBox="0 0 12 12" focusable="false">
+                <path d="M10.25 4.72 9.55 4.01 6.01 7.55 2.48 4.01 1.77 4.72 5.66 8.61 6.01 8.96Z" />
+              </svg>
+            </span>
+          </article>
+          <article
+            class="explore-item"
+            id="explore-只用一种颜色"
+            data-explore-target="explore-只用一种颜色"
+          >
+            <a
+              class="explore-item__head"
+              href="/pages/explore%26experiments/%E5%8F%AA%E7%94%A8%E4%B8%80%E7%A7%8D%E9%A2%9C%E8%89%B2/"
+              id="explore-只用一种颜色-head"
+              aria-controls="explore-只用一种颜色-panel"
+              aria-expanded="false"
+              data-explore-head="explore-只用一种颜色"
+            >
+              <span class="explore-item__tag">色彩</span>
+                <span class="explore-item__title">
+                  <span class="explore-item__title-text title-text">只用一种颜色</span>
+                </span>
+            </a>
+            <span class="explore-item__art" aria-hidden="true">
+              <svg viewBox="0 0 60 200" role="presentation" focusable="false">
+                  <rect x="0" y="5" width="35" height="11" fill="currentColor" opacity="0.55" />
+                  <rect x="0" y="27" width="31" height="11" fill="currentColor" opacity="0.55" />
+                  <rect x="0" y="49" width="14" height="11" fill="currentColor" opacity="0.55" />
+                  <rect x="0" y="72" width="35" height="11" fill="currentColor" opacity="0.55" />
+                  <rect x="0" y="94" width="13" height="11" fill="currentColor" opacity="0.55" />
+                  <rect x="0" y="116" width="21" height="11" fill="currentColor" opacity="0.55" />
+                  <rect x="0" y="138" width="30" height="11" fill="currentColor" opacity="0.55" />
+                  <rect x="0" y="160" width="33" height="11" fill="currentColor" opacity="0.55" />
+                  <rect x="0" y="183" width="36" height="11" fill="currentColor" opacity="0.55" />
+              </svg>
+            </span>
+            <div
+              class="explore-item__body"
+              id="explore-只用一种颜色-panel"
+              role="region"
+              aria-labelledby="explore-只用一种颜色-head"
+            >
+              <p class="explore-item__kicker" lang="en">Explore / mono</p>
+              <p class="explore-item__summary">把整个页面压到单一色相上，靠明度和字重撑起层级，看信息还能不能读清楚。</p>
+              <div class="explore-item__foot">
+                <span class="explore-item__meta">2026.12</span>
+                <a class="ui-text-link explore-item__open" href="/pages/explore%26experiments/%E5%8F%AA%E7%94%A8%E4%B8%80%E7%A7%8D%E9%A2%9C%E8%89%B2/"
+                  >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                    <use href="#icon-arrow-right"></use></svg
+                ></a>
+              </div>
+            </div>
+            <span class="explore-item__cue" aria-hidden="true">
+              <svg viewBox="0 0 12 12" focusable="false">
+                <path d="M10.25 4.72 9.55 4.01 6.01 7.55 2.48 4.01 1.77 4.72 5.66 8.61 6.01 8.96Z" />
+              </svg>
+            </span>
+          </article>
+          <article
+            class="explore-item"
+            id="explore-慢网络下的首页"
+            data-explore-target="explore-慢网络下的首页"
+          >
+            <a
+              class="explore-item__head"
+              href="/pages/explore%26experiments/%E6%85%A2%E7%BD%91%E7%BB%9C%E4%B8%8B%E7%9A%84%E9%A6%96%E9%A1%B5/"
+              id="explore-慢网络下的首页-head"
+              aria-controls="explore-慢网络下的首页-panel"
+              aria-expanded="false"
+              data-explore-head="explore-慢网络下的首页"
+            >
+              <span class="explore-item__tag">性能</span>
+                <span class="explore-item__title">
+                  <span class="explore-item__title-text title-text">慢网络下的首页</span>
+                </span>
+            </a>
+            <span class="explore-item__art" aria-hidden="true">
+              <svg viewBox="0 0 60 200" role="presentation" focusable="false">
+                <g fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.7">
+                  <circle cx="30" cy="108" r="17" />
+                  <circle cx="30" cy="108" r="25" />
+                  <circle cx="30" cy="108" r="34" />
+                  <circle cx="30" cy="108" r="42" />
+                  <circle cx="30" cy="108" r="50" />
+                </g>
+                <circle cx="30" cy="108" r="2.5" fill="currentColor" />
+              </svg>
+            </span>
+            <div
+              class="explore-item__body"
+              id="explore-慢网络下的首页-panel"
+              role="region"
+              aria-labelledby="explore-慢网络下的首页-head"
+            >
+              <p class="explore-item__kicker" lang="en">Explore / network</p>
+              <p class="explore-item__summary">把带宽压到 3G，看首屏还剩下什么。一次关于「必要资源」的清点。</p>
+              <div class="explore-item__foot">
+                <span class="explore-item__meta">2026.12</span>
+                <a class="ui-text-link explore-item__open" href="/pages/explore%26experiments/%E6%85%A2%E7%BD%91%E7%BB%9C%E4%B8%8B%E7%9A%84%E9%A6%96%E9%A1%B5/"
+                  >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+                    <use href="#icon-arrow-right"></use></svg
+                ></a>
+              </div>
+            </div>
+            <span class="explore-item__cue" aria-hidden="true">
+              <svg viewBox="0 0 12 12" focusable="false">
+                <path d="M10.25 4.72 9.55 4.01 6.01 7.55 2.48 4.01 1.77 4.72 5.66 8.61 6.01 8.96Z" />
+              </svg>
+            </span>
+          </article>
+          <!-- sync:explore:end -->
         </div>
       </section>
     </main>
@@ -418,12 +1138,6 @@
         <a class="footer-brand" href="#overview">ziangdotz<span aria-hidden="true">.</span></a
         ><span class="footer-tagline">保持好奇，持续构建。</span>
       </div>
-      <nav class="footer-links" aria-label="页脚导航">
-        <a href="#writing">文章</a>
-        <a href="https://github.com/ziangdotz" target="_blank" rel="me noopener noreferrer"
-          >GitHub<span class="visually-hidden">（新窗口打开）</span></a
-        >
-      </nav>
       <p class="copyright">© <span data-current-year>2026</span> · GitHub Pages</p>
       <a class="back-to-top" href="#content"
         >回到顶部<svg class="ui-icon ui-icon--sm" aria-hidden="true">

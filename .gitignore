@@ -6,3 +6,23 @@ Thumbs.db
 .env.*
 !.env.example
 .tmp-art/
+
+# Build output. `npm run build` renders the site into `_site/`; deployment
+# uploads that directory as the Pages artifact, so it never enters the repo.
+_site/
+
+# Rendered pages. The source of truth is `pages/**/正文.md` and
+# `pages/**/page.html`; `npm run sync` renders them to `index.html` at build
+# time, so the rendered copies are not committed.
+pages/**/index.html
+
+# Fully generated surfaces, rebuilt from the content on every deploy.
+# `index.html` (the homepage) is NOT here: it is hand-written and only its
+# `<!-- sync:... -->` regions are generated.
+/sitemap.xml
+/feed.xml
+
+# Redirect stubs for the pre-`pages/` URLs, generated from the same table that
+# renders the content.
+/writing/*.html
+/explore/*.html
