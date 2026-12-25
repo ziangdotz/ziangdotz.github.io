@@ -14,7 +14,7 @@
 | [0002](0002-light-dark-tokens.md) | 单份 `light-dark()` 调色板 | 已采纳 | 2026-12-02 | 颜色只写一次，`color-scheme` 驱动主题，对比度由测试守护 |
 | [0003](0003-docs-and-repository-governance.md) | 分层文档体系与商用级仓库治理基线 | 已采纳 | 2026-12-23 | 专题文档 + 术语表 + 标准 + ADR、CHANGELOG 与 `.github/` 协作基线，文档检查进入质量门 |
 | [0004](0004-explore-bare-layout.md) | 探索详情页独立布局与受信任 `page.html` 边界 | 已采纳 | 2026-12-24 | 只共享 `<head>`，`<body>` 由受信任的 `page.html` 所有，卡片统一经 `exploreHref()` 打开 |
-| [0005](0005-local-refresh-service.md) | 本地预览刷新服务与静态快照部署边界 | 已采纳 | 2026-12-24 | 线上纯静态只读同源快照，定时部署在 runner 刷新不回写，本地回环服务提供受保护的 `POST /__refresh` |
+| [0005](0005-local-refresh-service.md) | 本地预览刷新服务与静态快照部署边界 | 已采纳 | 2026-12-24 | 线上纯静态只读同源快照，每次部署在 runner 刷新不回写，本地回环服务提供受保护的 `POST /__refresh` |
 
 ## 何时需要 ADR
 

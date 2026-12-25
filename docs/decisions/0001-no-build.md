@@ -23,7 +23,7 @@
 - 首页 `index.html` 是手写源文件，只有 `<!-- sync:... -->` 区间由生成器维护
 - 质量门是零依赖的 `node:test`（`tests/site.test.cjs`），CI 在 Node 20 / 22 矩阵上先 `npm run build`，再 `npm test` 与 `npm run check:sync`
 - 抓取 GitHub 数据的脚本（`contributions.cjs`、`repos.cjs`）写出提交的快照；推送/PR 的 CI 与 `npm test` 不联网。
-  `deploy.yml` 每 6 小时定时运行 `contributions.cjs` 刷新贡献数据并直接部署，不向仓库提交；
+  `deploy.yml` 在每次部署（push/手动/每 6 小时定时）前运行 `contributions.cjs` / `repos.cjs` 刷新快照并直接部署，不向仓库提交；
   抓取失败时回退到已提交快照，浏览器仍不请求 GitHub
 
 ## 后果

@@ -722,7 +722,8 @@
    * endpoint, which runs contributions → repos → sync → build, and then reads
    * the updated snapshot. On the deployed site there is no backend, so the
    * button only re-reads the deployed snapshot and redraws the card; fresh
-   * data arrives with the scheduled deploy.
+   * data arrives with every deploy (push, manual dispatch or the 6-hour
+   * schedule).
    *
    * The drawing mirrors `renderContributions()` in scripts/sync.cjs: the
    * same 26-week Sunday-aligned window, month spans, stats and labels.
@@ -1112,7 +1113,7 @@
              contribution snapshot's date instead of pretending it was
              refreshed just now. */
           setNote(`updated ${data.fetched.replaceAll('-', '.')}`, 'updated');
-          say('已读取线上快照；新数据随每 6 小时的定时部署更新', 'ok');
+          say('已读取线上快照；新数据随每次部署与每 6 小时的定时刷新更新', 'ok');
         }
       } catch (error) {
         setNote(idleNote);

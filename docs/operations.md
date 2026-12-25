@@ -28,7 +28,7 @@
 | --- | --- |
 | 本地开发 | Node.js ≥20，无 npm 依赖；`npm run serve` 只监听 `127.0.0.1`（默认 8000），可读仓库根或 `_site/` |
 | CI（GitHub Actions） | `ci.yml`：push `main` / PR，Node 20 / 22 矩阵执行 `npm run build` + `npm test` + `npm run check:sync` |
-| 生产（GitHub Pages） | `deploy.yml`：push `main`、每 6 小时定时、手动触发；构建后上传 `_site/` 并部署 |
+| 生产（GitHub Pages） | `deploy.yml`：push `main`、每 6 小时定时、手动触发；每次部署先刷新快照，构建后上传 `_site/` 并部署 |
 | 外部数据源 | `github.com/users/ziangdotz/contributions` 与 `api.github.com/users/ziangdotz/repos`，仅抓取脚本在本地 / 定时任务访问 |
 
 生产环境没有自建后端、数据库或自定义 Secrets；`POST /__refresh` 仅存在于本地 `scripts/serve.cjs`。
@@ -51,12 +51,13 @@ git commit -m "<type>(<scope>): <summary>"
 git push
 ```
 
-推送 `main` 后 GitHub Actions 会依次执行：
+推送 `main`、手动运行 `Deploy` 或每 6 小时定时任务触发后，GitHub Actions 会依次执行：
 
-1. `npm run build` — 运行 `scripts/sync.cjs` 渲染文章 / 探索页、首页卡片、三个归档页、`sitemap.xml`、`feed.xml`，并按白名单收集 `_site/`；
-2. `npm test` — 全部自动化检查（`node:test`，矩阵见 [`quality.md`](quality.md)），任何一项失败都不会发布；
-3. `npm run check:sync` — 重新计算并比对生成物，确认生成器幂等；
-4. 上传 `_site/` 为 Pages artifact 并部署。
+1. 刷新快照 — 运行 `npm run contributions` 与 `npm run repos`（失败仅输出 `::warning` 并回退到已提交快照；`repos` 步骤注入只读 `GITHUB_TOKEN` 以提升 API 配额），再 `npm run sync` 渲染首页快照区间；
+2. `npm run build` — 运行 `scripts/sync.cjs` 渲染文章 / 探索页、首页卡片、三个归档页、`sitemap.xml`、`feed.xml`，并按白名单收集 `_site/`；
+3. `npm test` — 全部自动化检查（`node:test`，矩阵见 [`quality.md`](quality.md)），任何一项失败都不会发布；
+4. `npm run check:sync` — 重新计算并比对生成物，确认生成器幂等；
+5. 上传 `_site/` 为 Pages artifact 并部署。
 
 PR 分支由 `ci.yml` 在 Node 20 / 22 上验证，不触发部署。
 
@@ -130,7 +131,7 @@ npm run serve        # http://127.0.0.1:8000/
 
 ## 6. GitHub 数据快照与刷新
 
-快照提交、定时部署与本地刷新接口的取舍见 [ADR 0005](decisions/0005-local-refresh-service.md)。
+快照提交、部署时刷新与本地刷新接口的取舍见 [ADR 0005](decisions/0005-local-refresh-service.md)。
 
 ### 6.1 数据来源
 
@@ -141,17 +142,17 @@ npm run serve        # http://127.0.0.1:8000/
 
 仓库内快照既是离线回退，也是本地构建的数据源；CI 与 `npm test` 不访问网络。
 
-### 6.2 自动刷新（定时部署）
+### 6.2 自动刷新（部署时）
 
-`.github/workflows/deploy.yml` 的 `schedule`（每 6 小时，`cron: '23 */6 * * *'`，UTC）在常规构建前：
+`.github/workflows/deploy.yml` 在每次部署（push `main`、手动 `workflow_dispatch` 与每 6 小时 `schedule`，`cron: '23 */6 * * *'`，UTC）时，都在构建前依次执行：
 
 1. `npm run contributions` 抓取最新贡献日历；失败（网络、代理或 GitHub 页面结构变化）时只输出 `::warning`，脚本不写文件，保留已提交快照，部署继续；
-2. `npm run repos` 抓取公开仓库列表与各仓库最新 commit 编号（`commits?per_page=1`，只保留 40 位完整 SHA，卡片显示 7 位短编号）；列表失败只 warning 并保留快照，单个仓库 commit 失败沿用上一份快照中该仓库编号，不写空行；
+2. `npm run repos` 抓取公开仓库列表与各仓库最新 commit 编号（`commits?per_page=1`，只保留 40 位完整 SHA，卡片显示 7 位短编号；Actions 注入只读 `GITHUB_TOKEN` 提升 API 配额）；列表失败只 warning 并保留快照，单个仓库 commit 失败沿用上一份快照中该仓库编号，不写空行；
 3. `npm run sync` 重新渲染首页 `sync:contributions` 与 `sync:projects` 区域；
 4. `npm run build`、`npm test`（与推送时相同的质量门）与 `npm run check:sync`；
 5. 上传 `_site/` 部署，本次部署直接使用刚抓取的新数据。
 
-定时任务**不向仓库提交任何东西**（`permissions` 仍为 `contents: read`）：刷新只发生在 runner 工作区，`assets/data/*.json` 在仓库中保持已提交快照不变，作为离线回退与本地构建数据源；也不会出现「定时提交把内容规范化、增删或手改带进 `main`」的问题。
+所有部署任务**不向仓库提交任何东西**（`permissions` 仍为 `contents: read`）：刷新只发生在 runner 工作区，`assets/data/*.json` 在仓库中保持已提交快照不变，作为离线回退与本地构建数据源；也不会出现「定时提交把内容规范化、增删或手改带进 `main`」的问题。
 
 需要更新仓库快照时，在本地运行：
 
@@ -170,7 +171,7 @@ npm run sync
 
 接口防护：只接受 `POST`；校验 `Host` 为回环地址、`Origin` 与 `Sec-Fetch-Site` 同源；并发点击返回 409；抓取失败保留已提交快照并返回 502 与出错步骤；子进程继承当前环境，`HTTPS_PROXY` 对刷新接口同样生效；单步超时 120 秒。安全细节见 [`security.md`](security.md)。
 
-**线上（GitHub Pages）**：纯静态托管没有后端，按钮只以同源相对路径重新读取已部署的 `assets/data/contributions.json` 与 `assets/data/repos.json`，重绘贡献卡与项目卡最新 commit 链接，注记保持贡献快照抓取日期（`updated YYYY.MM.DD`），状态提示为「已读取线上快照；新数据随每 6 小时的定时部署更新」。它不会请求 GitHub；新数据来自每 6 小时的定时部署。
+**线上（GitHub Pages）**：纯静态托管没有后端，按钮只以同源相对路径重新读取已部署的 `assets/data/contributions.json` 与 `assets/data/repos.json`，重绘贡献卡与项目卡最新 commit 链接，注记保持贡献快照抓取日期（`updated YYYY.MM.DD`），状态提示为「已读取线上快照；新数据随每次部署与每 6 小时的定时刷新更新」。它不会请求 GitHub；新数据来自每次部署或每 6 小时定时刷新时在 runner 中抓取的快照。
 
 ### 6.4 抓取失败与离线解析
 
@@ -183,7 +184,7 @@ npm run sync
 
 需要代理时设置 `HTTPS_PROXY=http://127.0.0.1:7890`（或 `ALL_PROXY`，脚本会走 CONNECT 隧道）。未设置这些环境变量时，`scripts/lib/http.cjs` 会读取操作系统手动代理设置（Windows 注册表 `Internet Settings` 的 `ProxyEnable` / `ProxyServer`，macOS 的 `scutil --proxy`），使只靠系统代理访问 GitHub 的机器也能使用刷新按钮。
 
-脚本会校验日历单元格数量与总和，与 GitHub 页面「N contributions」不一致时直接报错，不会写出悄悄变空的快照；输出格式固定（一天一行、LF、末尾换行），内容未变时不重写文件。抓取失败不会改动已提交快照，下一次定时部署继续使用它并输出 warning。提交 `assets/data/*.json` 后，下一次部署的 `npm run build` 会据此重渲染首页；`npm run check:sync` 可在本地确认生成器幂等、没有漂移（不写文件、不需要网络）。
+脚本会校验日历单元格数量与总和，与 GitHub 页面「N contributions」不一致时直接报错，不会写出悄悄变空的快照；输出格式固定（一天一行、LF、末尾换行），内容未变时不重写文件。抓取失败不会改动已提交快照，下一次部署或定时刷新继续使用它并输出 warning。提交 `assets/data/*.json` 后，下一次部署的 `npm run build` 会据此重渲染首页；`npm run check:sync` 可在本地确认生成器幂等、没有漂移（不写文件、不需要网络）。
 
 ## 7. 回滚与恢复
 
@@ -263,7 +264,7 @@ pyftsubset .tmp-art/InterVariable.full.woff2 \
 | 频率 | 检查项 |
 | --- | --- |
 | 每次发布 | Actions 成功；发布后自检路径正常；无生成物误提交；`CHANGELOG.md` 与文档同步；文档 / 链接检查通过 |
-| 每周 / 每次内容更新 | 抽查一次定时部署状态；检查首页贡献 / 仓库数据是否在 6 小时内更新 |
+| 每周 / 每次内容更新 | 抽查最近一次部署与定时部署状态；确认首页贡献 / 仓库数据在每次部署时与 6 小时内刷新 |
 | 每月 | 检查快照年龄、Actions 权限与 Dependabot 的 GitHub Actions 更新 PR；复核 404 / 归档 / 无 JS 降级；清理本地 `.tmp-art/` |
 | 每季度 | 复核 Node 版本支持与浏览器基线；对照 [`quality.md`](quality.md) 手动检查项与 [`README.md`](README.md) 所有权复核节奏检查文档是否过期 |
 | 按需 | 字体子集重建、图标 / OG 图更新、代理或 GitHub 页面结构变化后的抓取脚本修复、许可证或平台设置变更、架构决策新增 ADR |

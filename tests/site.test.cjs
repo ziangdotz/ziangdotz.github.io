@@ -1220,7 +1220,7 @@ test('contribution snapshots serialize to a stable diff-friendly format', () => 
   );
 });
 
-test('scheduled deploy refreshes contributions without committing to the repo', () => {
+test('deploy refreshes snapshots without committing back to the repo', () => {
   const workflow = read('.github/workflows/deploy.yml');
   assert.match(workflow, /schedule:\s*\n\s*- cron: '23 \*\/6 \* \* \*'/, 'expected a 6-hourly schedule');
   assert.match(
@@ -1231,27 +1231,37 @@ test('scheduled deploy refreshes contributions without committing to the repo', 
   assert.doesNotMatch(
     workflow,
     /\bgit (?:push|commit|add)\b|commit-contributions/,
-    'scheduled runs must not commit or push generated or refreshed content'
+    'deploy runs must not commit or push generated or refreshed content'
+  );
+  assert.doesNotMatch(
+    workflow,
+    /if: github\.event_name == 'schedule'/,
+    'refresh must run for every deploy trigger, not only the schedule'
   );
   assert.match(
     workflow,
-    /name: Refresh contributions \(scheduled\)\n\s+if: github\.event_name == 'schedule'[\s\S]*?if ! npm run contributions; then[\s\S]*?::warning[\s\S]*?fi/,
-    'scheduled runs refresh the snapshot and warn instead of failing on fetch errors'
+    /name: Refresh contributions\n\s+shell: bash[\s\S]*?if ! npm run contributions; then[\s\S]*?::warning[\s\S]*?fi/,
+    'deploys refresh the contribution snapshot and warn instead of failing on fetch errors'
   );
   assert.match(
     workflow,
-    /name: Refresh repositories \(scheduled\)\n\s+if: github\.event_name == 'schedule'[\s\S]*?if ! npm run repos; then[\s\S]*?::warning[\s\S]*?fi/,
-    'scheduled runs refresh repository commit ids and warn instead of failing on fetch errors'
+    /name: Refresh repositories\n\s+env:\n\s+GITHUB_TOKEN: \$\{\{ github\.token \}\}\n\s+shell: bash[\s\S]*?if ! npm run repos; then[\s\S]*?::warning[\s\S]*?fi/,
+    'deploys refresh repository commit ids with the read-only runtime token and warn on fetch errors'
   );
   assert.match(
     workflow,
-    /name: Sync content \(scheduled\)\n\s+if: github\.event_name == 'schedule'\n\s+run: npm run sync/,
-    'scheduled runs sync before build so the homepage region is current'
+    /name: Sync content\n\s+run: npm run sync/,
+    'deploys sync after refreshing so the homepage regions reflect fresh snapshots'
   );
   assert.match(
     workflow,
     /- name: Refresh contributions[\s\S]*?- name: Refresh repositories[\s\S]*?- name: Sync content[\s\S]*?- name: Build[\s\S]*?- name: Test[\s\S]*?- name: Verify generated content[\s\S]*?- uses: actions\/upload-pages-artifact/,
     'refresh must happen before build, test and sync verification, then upload the deploy artifact'
+  );
+  assert.match(
+    read('scripts/repos.cjs'),
+    /process\.env\.GITHUB_TOKEN[\s\S]*?Authorization: `Bearer \$\{token\}`/,
+    'the repository fetcher must use the optional read-only token without persisting it'
   );
 });
 

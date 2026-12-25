@@ -26,7 +26,7 @@
 - **共享页面与探索详情页的壳分叉**：共享页面（首页、404、文章、归档）的 header / footer / 主题引导脚本分叉；探索详情页不得混入全站 header / footer；
 - 设计 token、级联层、对比度、触控目标与响应式规则被绕过；
 - 筛选、主题、手风琴、标题滚动、贡献刷新等交互在真实环境中退化；
-- 本地服务、代理、定时部署或安全边界被破坏；
+- 本地服务、代理、部署刷新流程或安全边界被破坏；
 - 引入第三方资源、运行时依赖或隐私回归。
 
 所有自动化检查集中在 `tests/site.test.cjs`，使用零依赖的 `node:test` 与 `node:assert/strict`。测试由 `node --test` 全部运行，包含按页面循环生成的页面级用例，具体数量以实际输出为准。
@@ -45,7 +45,7 @@ npm run check:sync # 生成器幂等检查（改过生成逻辑 / 源数据后�
 | --- | --- | --- | --- |
 | 本地自检 | 提交前 | `npm run build`、`npm test`、`npm run check:sync`、`git diff --check` | 不提交 / 不发起评审 |
 | CI（`.github/workflows/ci.yml`） | push 到 `main`、所有 PR | Node 20 / 22 矩阵：`npm run build` → `npm test` → `npm run check:sync`，无 `npm install` | 阻断合并 |
-| 部署（`.github/workflows/deploy.yml`） | push `main`、每 6 小时定时、`workflow_dispatch` | 定时刷新快照（失败仅 warning）→ `build` → `test` → `check:sync` → 上传 artifact → 部署 Pages | 任何步骤失败都不发布 |
+| 部署（`.github/workflows/deploy.yml`） | push `main`、每 6 小时定时、`workflow_dispatch` | 刷新快照（失败仅 warning）→ `sync` → `build` → `test` → `check:sync` → 上传 artifact → 部署 Pages | 任何步骤失败都不发布 |
 
 ## 3. 测试分层与覆盖范围
 
@@ -56,7 +56,7 @@ npm run check:sync # 生成器幂等检查（改过生成逻辑 / 源数据后�
 | 内容与聚合契约 | front matter 与目录名一致、首页预览上限与「查看全部」、归档页条目完整性、facets / 搜索归一化、详情页无返回 label | `archive pages render every item...`、`facets unify...`、`detail pages have no archive back labels` |
 | CSS 静态约束 | 级联层顺序与归属、`components` 不写死颜色、字号 / 行高 token、对比度、触控目标、响应式与覆盖关系 | `cascade layers...`、`component layer never hardcodes colors`、`color tokens...`、`responsive rules...` |
 | 交互与运行时策略 | 归档筛选、主题切换、探索手风琴、Hero 聚光、贡献刷新、同源请求与无 `console` / URL 字面量 | `archive filtering enhances...`、`the theme toggle flips...`、`site only talks to its own origins` |
-| 本地服务与运维流程 | `serve.cjs` 刷新接口防护、静态文件过滤、定时部署无回写、快照格式与代理解析 | `local preview server guards...`、`scheduled deploy refreshes...` |
+| 本地服务与运维流程 | `serve.cjs` 刷新接口防护、静态文件过滤、部署刷新无回写、快照格式与代理解析 | `local preview server guards...`、`deploy refreshes snapshots...` |
 | 文档与仓库治理 | 正式文档元信息、相对链接、文档地图覆盖、ADR 头部、CHANGELOG 与 `.github/` 协作基线 | `documentation links, metadata and governance files stay consistent` |
 | 安全与隐私 | 只允许本站白名单域名与运行时资源、`site.js` 无 URL 字面量、无第三方依赖 | `site only talks to its own origins`、`contribution refresh reads only same-origin resources` |
 
@@ -89,7 +89,7 @@ npm run check:sync # 生成器幂等检查（改过生成逻辑 / 源数据后�
 - 贡献卡刷新按钮可访问（`type="button"`、`aria-label` / `title`、初始 `hidden`、`#icon-refresh` 图标、`role="status"` 状态区与各重绘节点齐全）；
 - 贡献卡刷新只走同源：`site.js` 不含任何 `http(s)://` 字面量，本地判断基于回环主机名白名单，请求 `/__refresh`（`POST`）与相对路径 `assets/data/contributions.json`、`assets/data/repos.json`（均 `no-store`）；刷新时 `updated` 注记切换为 `updating…`，成功后显示精确到秒的本地时间 `updated YYYY.MM.DD HH:MM:SS`，失败恢复原注记，状态区不再重复「已刷新：日期」；同一刷新同时重绘贡献卡与项目卡最新 commit 链接（`applySnapshots()`）；
 - 本地服务 `scripts/serve.cjs`：仅绑定 `127.0.0.1`、`STEPS` 顺序为 `contributions → repos → sync → build`、`POST /__refresh` 拒绝非 POST（405）/跨源与 DNS 重绑定（403）/并发（409），成功 200、步骤失败 502、异常 500；静态服务隐藏 dotfile 与 `node_modules`、拒绝路径穿越，支持目录重定向与 `HEAD`；
-- 定时部署工作流：`schedule` 每 6 小时、`permissions` 仅 `contents: read`、不执行 `git push|commit|add`、抓取失败只输出 `::warning` 并保留快照、步骤顺序为刷新贡献 → 刷新仓库 → sync → build → test → 上传；
+- 定时/每次部署工作流：`deploy.yml` 在 push / `workflow_dispatch` / `schedule`（每 6 小时）时都先刷新贡献与仓库快照（失败仅输出 `::warning` 并保留快照），再 `sync` → `build` → `test` → `check:sync` → 上传；`permissions` 仅 `contents: read`、不执行 `git push|commit|add`；仓库刷新使用运行时只读 `GITHUB_TOKEN` 提升 API 配额；步骤顺序为刷新贡献 → 刷新仓库 → sync → build → test → check:sync → 上传；
 - 仓库快照与最新 commit：`assets/data/repos.json` 的 `commit` 只能是 40 位十六进制 SHA 或空串；有编号的项目卡必须在描述行显示其 7 位短编号并链接到 `<repo.url>/commit/<sha>`（`target="_blank"`、`rel="noopener noreferrer"`、`.visually-hidden`「（新窗口打开）」），且该链接不得嵌套在仓库名链接 `.project-item__link` 内；`repos.cjs` 的 `parseCommit` 拒绝空历史、非 JSON 与短 SHA，`parse()` 初始不带编号；
 - 快照抓取代理：`scripts/lib/http.cjs` 的 `resolveProxy` 让显式 `HTTPS_PROXY` / `ALL_PROXY` 优先，未设置时回退到系统手动代理（Windows `Internet Settings`、macOS `scutil --proxy`）；`contributions.cjs` 与 `repos.cjs` 共用该客户端；
 - 探索详情页独立布局：生成后仅保留共享 `<head>`（meta、主题引导、CSS、`site.js`、可选 `page.css` / `page.js`），`<body>` 结构完全由 `page.html` 决定，不含全站 header / footer / sprite / 返回链接；模板自带 `<main id="content">`、唯一 `<h1>`、`.prose` 与 skip link 作为推荐起点（可完全重写），不含返回 label 或页内 footer；测试不再要求探索详情页共享全站 header/footer，但仍校验其元信息、唯一 `h1` / `id`、本地链接与主题引导；
@@ -195,7 +195,7 @@ npm run check:sync # 生成器幂等检查（改过生成逻辑 / 源数据后�
 | 失败 | 处理 |
 | --- | --- |
 | `generated content matches the article metadata` | 本地运行 `npm run build`（或 `npm run sync`）重新渲染后复测；CI 上先检查 build 步骤是否成功 |
-| `homepage hero shows a GitHub contribution card ...` | 运行 `npm run contributions` 刷新 `assets/data/contributions.json`，再 `npm run build`；只提交快照，不提交生成的 HTML（定时部署会自动抓取新数据并直接部署，不改仓库快照） |
+| `homepage hero shows a GitHub contribution card ...` | 运行 `npm run contributions` 刷新 `assets/data/contributions.json`，再 `npm run build`；只提交快照，不提交生成的 HTML（部署时会自动抓取新数据并直接部署，不改仓库快照） |
 | `homepage previews the first four repositories as project cards` / `repository snapshots carry each latest commit id` | 运行 `npm run repos` 刷新 `assets/data/repos.json`（含各仓库最新 commit SHA），再 `npm run build`；只提交快照；首页只展示前 4 个仓库，完整列表在 `projects.html` |
 | `homepage caps previews and links to archives only when truncated` / `archive pages render every item behind the homepage previews` | 运行 `npm run sync` 重新生成首页 sync 区间与三个归档页；不要手改生成结果 |
 | `article front matter and feed agree` | 检查文章 front matter；`feed.xml` 由 build 生成，不要手改 |
@@ -205,6 +205,6 @@ npm run check:sync # 生成器幂等检查（改过生成逻辑 / 源数据后�
 | `the font subset covers ...` | 按 `docs/operations.md` 重新生成字体子集 |
 | `shared pages keep one header and footer while explore detail pages own their layout` | 共享页面应修改 `renderShell()` 后 `npm run sync`；探索详情页的结构来自 `page.html`，检查是否误加了全站 header/footer 或漏掉唯一 `h1` |
 | `local preview server guards ...` | 检查 `scripts/serve.cjs` 的绑定地址、同源校验、方法 / 并发限制与路径过滤，不要削弱安全断言 |
-| `scheduled deploy refreshes ...` | 检查 `deploy.yml` 权限、触发条件、步骤顺序与无 `git push/commit/add` 约束 |
+| `deploy refreshes snapshots ...` | 检查 `deploy.yml` 权限、触发条件、刷新步骤顺序、`GITHUB_TOKEN` 只读注入与无 `git push/commit/add` 约束 |
 | `documentation links, metadata and governance files stay consistent` | 修复测试输出的具体路径 / 缺失字段 / 断链 / 标题锚点 / 缺失 npm script / 缺失目录或治理文件；新增正式文档需加入 `docs/README.md` 索引补全元信息，不要删除检查或放宽正则 |
 | 任意页面链接测试失败 | 检查目标文件是否存在、路径是否应根绝对、锚点 `id` 是否拼写正确、`%26` / 中文编码是否经 `urlSegment()` 生成 |

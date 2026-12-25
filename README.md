@@ -37,7 +37,7 @@
 - **双态主题**：单份 `light-dark()` 调色板，跟随系统并记忆手动选择；点图标在浅色与深色间切换，Shift + 点击恢复跟随系统
 - **可访问性与性能预算**：语义化 HTML、键盘可操作、粗指针 ≥44px 触控目标、减少动效与强制颜色降级；字体仅保留拉丁子集（约 72 KB），中文使用系统字体
 - **隐私优先**：无第三方脚本、字体、统计或 Cookie；仅用 `localStorage` 保存主题偏好
-- **自动化交付**：推送即触发构建、测试与部署；每 6 小时定时刷新 GitHub 贡献与仓库快照并直接发布，不向仓库回写生成物
+- **自动化交付**：推送即触发构建、测试与部署；每次部署（push / 手动 / 每 6 小时定时）前都会刷新 GitHub 贡献与仓库快照并直接发布，不向仓库回写生成物或快照
 
 ## 快速开始
 
@@ -57,7 +57,7 @@ npm test
 然后访问 <http://127.0.0.1:8000/>（读取仓库根目录）或 <http://127.0.0.1:8000/_site/>（读取发布产物）。不要直接双击 HTML 文件，根绝对路径与主题脚本需要 HTTP 环境。
 
 `npm run serve` 是零依赖的本地服务（替代 `python -m http.server`），额外提供 `POST /__refresh`：
-首页贡献卡刷新按钮在本地会调用它依次运行 `contributions → repos → sync → build`，随后同源重读快照并重绘贡献卡与项目卡的最新提交链接。线上纯静态部署时，按钮只重读已部署快照并重绘，新数据随每 6 小时的定时部署更新。
+首页贡献卡刷新按钮在本地会调用它依次运行 `contributions → repos → sync → build`，随后同源重读快照并重绘贡献卡与项目卡的最新提交链接。线上纯静态部署时，按钮只重读已部署快照并重绘，新数据随每次部署与每 6 小时定时刷新更新。
 
 ### 常用命令
 
@@ -194,7 +194,7 @@ npm run new -- --title "探索标题" --explore --summary "摘要" --tag "主题
 ## 质量与安全
 
 - 提交与 PR 由 `.github/workflows/ci.yml` 在 Node 20 / 22 上执行 `npm run build`、`npm test` 与 `npm run check:sync`。
-- `main` 的部署由 `.github/workflows/deploy.yml` 执行：刷新快照（仅定时任务）→ 构建 → 测试 → 幂等校验 → 上传 `_site/` 并发布 Pages。
+- `main` 的每次部署由 `.github/workflows/deploy.yml` 执行：刷新快照（失败回退到已提交快照）→ 构建 → 测试 → 幂等校验 → 上传 `_site/` 并发布 Pages。
 - `npm test` 同时校验页面链接与锚点、文档相对链接与标题锚点、正式文档元信息与长文档目录、文档引用的 `npm run` 命令、文档地图覆盖、`CHANGELOG.md`、`package.json` 许可字段与 `.github/` 协作基线，防止文档与目录漂移。
 - 安全与隐私边界见 [`docs/security.md`](docs/security.md)；本地安全披露方式见 [`SECURITY.md`](SECURITY.md)。
 
@@ -204,8 +204,8 @@ npm run new -- --title "探索标题" --explore --summary "摘要" --tag "主题
 
 1. 提交并推送改动到 `main`（建议经 PR 让 CI 跑一遍）；
 2. 在仓库 **Settings → Pages → Source** 选择 **GitHub Actions**；
-3. 推送 `main` 后，Actions 依次执行 `npm run build` → `npm test` → `npm run check:sync` → 上传 `_site/` 为 Pages artifact 并部署；
-4. 此外每 6 小时（`cron: '23 */6 * * *'`）刷新 GitHub 贡献与仓库快照后直接部署，不向仓库提交任何改动；抓取失败时保留已提交快照继续部署；
+3. 推送 `main`、手动运行 `Deploy` 或每 6 小时（`cron: '23 */6 * * *'`）触发时，Actions 依次执行：刷新 GitHub 快照（`contributions` / `repos`，失败仅 warning 并保留已提交快照）→ `npm run sync` → `npm run build` → `npm test` → `npm run check:sync` → 上传 `_site/` 为 Pages artifact 并部署；
+4. 部署任务（含定时）同样不向仓库提交任何改动；快照更新只发生在 runner 工作区，发布产物直接使用最新数据；
 5. 等待工作流完成后访问 <https://ziangdotz.github.io>。
 
 回滚、缓存、字体子集重建与发布后自检见 [`docs/operations.md`](docs/operations.md)。

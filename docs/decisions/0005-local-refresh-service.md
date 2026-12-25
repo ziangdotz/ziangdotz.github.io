@@ -18,7 +18,7 @@
 
 1. **生产环境保持纯静态**：GitHub Pages 只托管 `_site/` 白名单产物；线上没有刷新后端。浏览器只以同源相对路径读取 `assets/data/*.json` 并重绘卡片，不包含任何 `http(s)://` 字面量或第三方运行时请求。
 2. **快照提交进仓库，作为离线回退与构建输入**：`assets/data/contributions.json` 与 `assets/data/repos.json` 由抓取脚本写出；解析或校验失败时不覆盖旧快照，输出格式固定、可 diff（LF、末尾换行、字段白名单）。CI 与测试不访问外网。
-3. **定时部署只在 runner 内刷新**：`.github/workflows/deploy.yml` 在 `schedule` 时先运行 `npm run contributions` 与 `npm run repos`（失败仅输出 warning 并保留已提交快照），再 `npm run sync` / `build` / `test` 并直接部署；权限保持 `contents: read`，不执行任何 `git push` / `commit` / `add`，不向仓库回写。
+3. **部署时只在 runner 内刷新**：`.github/workflows/deploy.yml` 在每次部署（push `main`、手动 `workflow_dispatch` 与每 6 小时 `schedule`）时，都先运行 `npm run contributions` 与 `npm run repos`（失败仅输出 warning 并保留已提交快照；`repos` 步骤使用只读运行时 `GITHUB_TOKEN` 提升 API 配额），再 `npm run sync` / `build` / `test` / `check:sync` 并直接部署；权限保持 `contents: read`，不执行任何 `git push` / `commit` / `add`，不向仓库回写。
 4. **本地 `scripts/serve.cjs` 提供受保护的刷新接口**：仅监听 `127.0.0.1`；静态服务拒绝路径穿越、反斜杠、空字节、dotfile 与 `node_modules`；`POST /__refresh` 校验回环 `Host`、同源 `Origin` 与 `Sec-Fetch-Site`，只接受 POST，并发请求返回 409，子进程单步超时 120 秒，按 `contributions → repos → sync → build` 顺序执行，步骤失败返回 502 且保留已提交快照。
 5. **前端不区分环境分支协议**：`site.js` 在本地与线上都以同源快照为数据源；本地检测到回环主机时先调用 `/__refresh` 再重读快照，线上直接重读已部署快照。刷新成功与失败都维护可访问的状态提示，不把错误细节暴露到其他源。
 
@@ -28,13 +28,13 @@
 
 - 生产运行时零后端、零 Secrets、零第三方请求，隐私与攻击面保持最小；
 - 本地维护一键刷新，仍复用与 CI 相同的脚本和生成链路；
-- 定时部署总能使用新鲜数据，同时仓库中的快照保持人工可审计的确定性内容；
+- 每次部署（含定时）总能使用新鲜数据，同时仓库中的快照保持人工可审计的确定性内容；
 - 即使 GitHub 抓取失败或页面结构变化，已提交快照仍能保证构建与发布继续成功。
 
 ### 代价与风险
 
 - 本地刷新接口会启动子进程并抓取外部网络，如果被跨站页面触发或暴露到公网会带来风险；
-- 线上刷新按钮只能重读部署时快照，数据新鲜度取决于每 6 小时的定时部署；
+- 线上刷新按钮只能重读部署时快照，数据新鲜度取决于每次部署与每 6 小时的定时刷新；
 - 快照格式与 GitHub 页面 / API 结构耦合，上游变化需要维护解析器；
 - 定时任务与本地刷新不更新仓库快照，需要维护者定期在本地显式刷新并提交快照。
 

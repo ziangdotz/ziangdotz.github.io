@@ -45,8 +45,8 @@
 - **GitHub Actions**：仅使用官方 `actions/*` 与 Pages 动作（`checkout`、`setup-node`、`configure-pages`、`upload-pages-artifact`、`deploy-pages`）。`.github/dependabot.yml` 按月检查 `github-actions` 生态版本更新，分组为一个 PR 并需通过 CI 与 [CODEOWNERS](../.github/CODEOWNERS) 评审；托管平台标签仍可能被移动，需要更高保证时在独立变更中固定到 commit SHA。
 - **问题与披露入口**：`.github/ISSUE_TEMPLATE/` 只提供缺陷与改进表单，`config.yml` 将安全漏洞引导至 GitHub Security Advisory 私密报告渠道，不接收公开漏洞细节；`.github/CODEOWNERS` 指定默认评审维护者。
 - **最小权限**：CI 仅 `contents: read`；部署任务 `contents: read`、`pages: write`、`id-token: write`，不授予写入仓库内容的权限。
-- **无秘密依赖**：构建与部署不需要自定义 Secrets；`GITHUB_TOKEN` 仅由 Actions 运行时注入。
-- **外部抓取隔离**：只有 `.github/workflows/deploy.yml` 的定时任务会运行 `contributions.cjs` 与 `repos.cjs`；普通推送 / PR 的 CI 保持离线。
+- **无秘密依赖**：构建与部署不需要自定义 Secrets；`GITHUB_TOKEN` 仅由 Actions 运行时注入，部署工作流的 `Refresh repositories` 步骤只读引用 `github.token` 以提升 GitHub API 速率配额，不写入快照、日志或仓库。
+- **外部抓取隔离**：只有 `.github/workflows/deploy.yml` 的部署任务（push / 手动 / 定时）会运行 `contributions.cjs` 与 `repos.cjs`；普通 PR 的 CI 与 `npm test` 保持离线。
 
 ## 5. 本地预览服务安全（`scripts/serve.cjs`）
 

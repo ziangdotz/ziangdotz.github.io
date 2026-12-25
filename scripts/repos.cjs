@@ -31,6 +31,14 @@ const root = path.join(__dirname, '..');
 const WEEKS = 26;
 const SHA = /^[0-9a-f]{40}$/;
 
+/* Actions injects a read-only token; use it only to lift the API rate limit.
+   Local runs keep working unauthenticated. The token is never written out. */
+const token = String(process.env.GITHUB_TOKEN || '').trim();
+const API_HEADERS = {
+  Accept: 'application/vnd.github+json',
+  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+};
+
 const argv = process.argv.slice(2);
 const fileFlag = argv.indexOf('--file');
 const localFile = fileFlag === -1 ? null : argv[fileFlag + 1];
@@ -107,7 +115,7 @@ async function main() {
   }
 
   const text = localFile ? fs.readFileSync(localFile, 'utf8') : await get(SOURCE, {
-    headers: { Accept: 'application/vnd.github+json' },
+    headers: API_HEADERS,
   });
 
   const repos = parse(text);
@@ -153,7 +161,7 @@ async function latestCommit(name) {
   const url = `https://api.github.com/repos/${USER}/${name}/commits?per_page=1`;
   try {
     const { status, body } = await getStatus(url, {
-      headers: { Accept: 'application/vnd.github+json' },
+      headers: API_HEADERS,
     });
     return status === 200 ? parseCommit(body) : '';
   } catch {
@@ -169,7 +177,7 @@ async function weeklyCommits(name) {
   const url = `https://api.github.com/repos/${USER}/${name}/stats/participation`;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const { status, body } = await getStatus(url, {
-      headers: { Accept: 'application/vnd.github+json' },
+      headers: API_HEADERS,
     });
     if (status === 200) {
       const data = JSON.parse(body);

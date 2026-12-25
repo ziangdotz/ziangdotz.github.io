@@ -45,7 +45,7 @@
 │ 渐进增强交互 layer     │                              │     GitHub Actions          │
 │ 主题 / 筛选 / 动效     │                              │  ci.yml · deploy.yml        │
 └──────────────────────┘                              └──────────────┬─────────────┘
-                                                                     │ 仅定时任务抓取
+                                                                     │ 每次部署前抓取
                                                                      ▼
 ┌──────────────────────┐     本地或 CI 运行            ┌──────────────────────────┐
 │ 维护者本地环境         │ ───────────────────────────▶ │  scripts/ 零依赖 Node 工具  │
@@ -153,7 +153,7 @@ assets/data/repos.json ────────────────┘      
 | --- | --- | --- |
 | 文章 `正文.md` | `pages/notes&writing/<标题>/index.html`、首页 `.post-list`、`writing.html`、`feed.xml`、`sitemap.xml` | 元信息来自 front matter；正文由内置 Markdown 渲染 |
 | 探索 `page.html` | `pages/explore&experiments/<标题>/index.html`、首页探索手风琴、`explore.html`、`sitemap.xml` | 输入是自定义整页 `<body>`；生成器只补 `<head>`（meta / 主题 / 样式 / 脚本），不注入全站 header/footer；页面私有 `assets/page.css` / `page.js` 自动注入；可选 `link:` 让首页与归档卡片在新标签页打开外部地址，本地页面仍生成 |
-| `assets/data/contributions.json` | 首页 Hero 贡献卡 | 定时部署与本地刷新可更新快照，浏览器只读同源 JSON |
+| `assets/data/contributions.json` | 首页 Hero 贡献卡 | 每次部署（push / 手动 / 定时）与本地刷新都会更新快照，浏览器只读同源 JSON |
 | `assets/data/repos.json` | 首页项目卡、`projects.html` | 只收录公开、非 fork 仓库；归档仓库排最后；描述行显示最新 commit 短编号 |
 | 首页 `index.html` | 仅 `<!-- sync:... -->` 区间 | 手写源文件不允许整页重写；区块顺序为文章 → 项目 → 探索 |
 
@@ -183,7 +183,7 @@ sync（渲染）
 | 工作流 | 触发 | 步骤 | 质量意义 |
 | --- | --- | --- | --- |
 | `.github/workflows/ci.yml` | `push` 到 `main`、`pull_request` | Node 20 / 22 矩阵：`npm run build` → `npm test` → `npm run check:sync` | 在合并前发现跨 Node 版本、全新检出与生成器漂移问题 |
-| `.github/workflows/deploy.yml` | `push` 到 `main`、`schedule` 每 6 小时、`workflow_dispatch` | 定时任务先抓取快照（失败仅 warning）→ 可选 `sync` → `build` → `test` → `check:sync` → 上传 `_site/` → 部署 Pages | 任何测试或幂等校验失败都不会发布；快照抓取失败回退到已提交数据 |
+| `.github/workflows/deploy.yml` | `push` 到 `main`、`schedule` 每 6 小时、`workflow_dispatch` | 每次部署都先抓取快照（失败仅 warning，回退已提交快照）→ `sync` → `build` → `test` → `check:sync` → 上传 `_site/` → 部署 Pages | 任何测试或幂等校验失败都不会发布；快照抓取失败仍用已提交数据部署 |
 
 部署只上传 `_site/`，因此 `scripts/`、`tests/`、`docs/`、`templates/`、`.github/` 与 `.git/` 不会出现在公网。
 
@@ -193,15 +193,15 @@ sync（渲染）
 
 | 快照 | 生产者 | 消费者 | 失败策略 |
 | --- | --- | --- | --- |
-| `assets/data/contributions.json` | `npm run contributions` / 本地 `POST /__refresh` / 定时部署 | `sync.cjs`、`site.js` 线上重绘 | 无有效输出不写文件，保留旧快照；GitHub 标记变化会显式解析失败 |
-| `assets/data/repos.json` | `npm run repos` / 本地 `POST /__refresh` / 定时部署 | `sync.cjs`、`site.js` 重绘 commit 链接 | 仓库列表失败保留旧快照；单个 commit 抓取失败沿用上一份 SHA |
+| `assets/data/contributions.json` | `npm run contributions` / 本地 `POST /__refresh` / 每次 Pages 部署的刷新步骤 | `sync.cjs`、`site.js` 线上重绘 | 无有效输出不写文件，保留旧快照；GitHub 标记变化会显式解析失败 |
+| `assets/data/repos.json` | `npm run repos` / 本地 `POST /__refresh` / 每次 Pages 部署的刷新步骤 | `sync.cjs`、`site.js` 重绘 commit 链接 | 仓库列表失败保留旧快照；单个 commit 抓取失败沿用上一份 SHA |
 
 快照格式固定、可读、可 diff：`contributions.json` 一天一行、LF、末尾换行；`repos.json` 只保存卡片字段，commit 必须为 40 位小写十六进制 SHA 或空串。
 
 ### 5.2 本地刷新与线上刷新
 
 - **本地 `npm run serve`**：`POST /__refresh` 串行运行 `contributions → repos → sync → build`；服务只监听 `127.0.0.1`，校验回环 `Host`、`Origin` 与 `Sec-Fetch-Site` 同源、仅接受 POST、并发返回 409、失败返回 502 并保留快照。成功后前端以 `no-store` 重读两份快照并重绘贡献卡与项目卡。
-- **线上 GitHub Pages**：没有后端，按钮只以同源相对路径读取已部署快照并重绘 DOM；新数据由定时部署带到静态文件里。`site.js` 不包含 `http(s)://` 字面量，也不访问 GitHub。
+- **线上 GitHub Pages**：没有后端，按钮只以同源相对路径读取已部署快照并重绘 DOM；新数据由每次部署与每 6 小时定时刷新在 runner 中抓取后带到静态文件里。`site.js` 不包含 `http(s)://` 字面量，也不访问 GitHub。
 
 ## 6. 运行时架构
 

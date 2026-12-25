@@ -186,7 +186,7 @@ cover: 16:9
 - **项目**：`.project-grid` 由 `sync` 从 `assets/data/repos.json` 生成，首页最多 4 个，不要手改。卡片描述行显示最新一次 commit 的 7 位短编号并链接到 GitHub commit；仓库名与 commit 编号是两个独立链接，卡片用 `data-repo` 标记以便刷新重绘。仓库有变动时运行 `npm run repos` 再 `npm run sync`（只收录公开、非 fork 仓库，归档仓库排最后）。
 - **探索**：`.explore-accordion` 由 `sync` 从 `pages/explore&experiments/*/page.html` 顶部 front matter 生成，最多 5 条，不要手改。探索详情页本身采用独立布局：`<body>` 结构来自 `page.html`，不再套全站 header/footer。悬停 / 键盘焦点仍只展开预览；点击卡片任意位置、头部或底部入口都会在新标签页打开条目（`target="_blank" rel="noopener noreferrer"`）。条目默认指向本目录生成的 `index.html`；在 `page.html` front matter 设置 `link:` 后改为直接打开该外部链接，本地 `index.html` 仍会生成。
 - **归档页**：`writing.html`、`explore.html`、`projects.html` 由 `sync` 生成，列出全部条目；文章归档为单列行卡片（同标签页打开），探索归档为三列画廊卡片（≤960px 两列、≤480px 单列，封面在上，卡片在新标签页打开，支持 `link:` 外链），项目归档为两列网格。卡片直接链接各条目独立 `index.html` 或配置的外部链接，筛选与搜索是 `site.js` 的渐进增强，无 JS 时全部可见。
-- **Hero 侧栏**：GitHub 贡献卡由 `sync` 从 `assets/data/contributions.json` 生成，不要手改；刷新按钮本地调用 `POST /__refresh`（`contributions → repos → sync → build`），线上只重读已部署快照并重绘；两种方式都会同时重绘贡献卡与项目卡最新 commit 链接。定时部署每 6 小时自动抓取新数据并部署（不改仓库快照），需要更新仓库快照时本地运行 `npm run contributions && npm run repos` 再 `npm run sync`（步骤见 [`operations.md`](operations.md)）。
+- **Hero 侧栏**：GitHub 贡献卡由 `sync` 从 `assets/data/contributions.json` 生成，不要手改；刷新按钮本地调用 `POST /__refresh`（`contributions → repos → sync → build`），线上只重读已部署快照并重绘；两种方式都会同时重绘贡献卡与项目卡最新 commit 链接。每次 Pages 部署（push / 手动 / 每 6 小时定时）都会先自动抓取新数据并部署（不改仓库快照），需要更新仓库快照时本地运行 `npm run contributions && npm run repos` 再 `npm run sync`（步骤见 [`operations.md`](operations.md)）。
 
 ## 9. 哪些是源文件，哪些是产物
 
@@ -228,7 +228,7 @@ cover: 16:9
 
 ## 12. 数据快照契约
 
-`assets/data/*.json` 是唯一提交到仓库的运行时数据，也是离线 / CI 构建的数据源。浏览器运行时只读取同源快照，不直接请求 GitHub；刷新由 `npm run contributions` / `npm run repos`、本地 `POST /__refresh` 或定时部署完成。两个文件都使用 JSON 对象、`fetched` 为 `YYYY-MM-DD`，内容未变化时脚本不重写文件；解析失败时不写文件，保留上一份有效快照。
+`assets/data/*.json` 是唯一提交到仓库的运行时数据，也是离线 / CI 构建的数据源。浏览器运行时只读取同源快照，不直接请求 GitHub；刷新由 `npm run contributions` / `npm run repos`、本地 `POST /__refresh` 或每次 Pages 部署（含每 6 小时定时）完成。两个文件都使用 JSON 对象、`fetched` 为 `YYYY-MM-DD`，内容未变化时脚本不重写文件；解析失败时不写文件，保留上一份有效快照。
 
 ### 12.1 `assets/data/contributions.json`
 

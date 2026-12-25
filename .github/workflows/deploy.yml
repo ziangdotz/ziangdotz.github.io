@@ -9,10 +9,11 @@ name: Deploy
 # This is what makes "write a .md, push, done" work. The rendered pages are
 # build output, not source: they are gitignored and produced on every deploy.
 #
-# Scheduled runs (every 6 hours) refresh the GitHub contribution and repository
-# snapshots in the runner before building and deploy the fresh data directly.
-# Nothing is committed back: the committed `assets/data/*.json` stay the
-# offline fallback, and a failed fetch leaves them untouched and still deploys.
+# Every deploy (push to main, manual dispatch or the 6-hour schedule) refreshes
+# the GitHub contribution and repository snapshots in the runner before
+# building, then deploys the fresh data directly. Nothing is committed back:
+# the committed `assets/data/*.json` stay the offline fallback, and a failed
+# fetch leaves them intact and still deploys with a warning.
 
 on:
   push:
@@ -41,12 +42,11 @@ jobs:
         with:
           node-version: 22
 
-      # Scheduled runs fetch fresh contribution data. A failure here (network,
+      # Every deploy fetches fresh contribution data. A failure here (network,
       # proxy or GitHub markup change) is not fatal: `contributions.cjs` only
       # writes after a validated parse, so the committed snapshot stays intact
       # and `sync`/`build` fall back to it with a visible warning.
-      - name: Refresh contributions (scheduled)
-        if: github.event_name == 'schedule'
+      - name: Refresh contributions
         shell: bash
         run: |
           if ! npm run contributions; then
@@ -55,9 +55,11 @@ jobs:
 
       # Repository snapshots feed the project cards' latest commit ids. A failed
       # fetch keeps the committed snapshot (and `repos.cjs` preserves the last
-      # known commit id for each repository).
-      - name: Refresh repositories (scheduled)
-        if: github.event_name == 'schedule'
+      # known commit id for each repository). The read-only runtime token lifts
+      # the GitHub API rate limit; it is never written to files or logs.
+      - name: Refresh repositories
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           if ! npm run repos; then
@@ -67,8 +69,7 @@ jobs:
       # Render the refreshed snapshot into index.html before build. This only
       # touches the runner's working tree: the deploy publishes the result, and
       # no content normalization, addition or deletion is committed back.
-      - name: Sync content (scheduled)
-        if: github.event_name == 'schedule'
+      - name: Sync content
         run: npm run sync
 
       # No `npm install`: there are no dependencies. The generator is plain
