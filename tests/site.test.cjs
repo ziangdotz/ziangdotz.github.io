@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { existsSync, readFileSync, readdirSync, statSync } = require('node:fs');
-const { dirname, join, resolve } = require('node:path');
+const { dirname, join, relative, resolve } = require('node:path');
 
 const root = join(__dirname, '..');
 
@@ -38,14 +38,13 @@ function walk(directory) {
 const pages = walk('');
 const indexable = pages.filter((page) => page !== '404.html');
 
-/**
- * Redirect stubs keep the pre-`pages/` URLs alive. They are deliberately not
- * full pages — no chrome, no navigation, no indexable content — so the layout
- * and metadata contracts do not apply to them.
- */
-function isRedirectStub(page) {
-  return /^(?:writing|explore)\/[^/]+\.html$/.test(page);
-}
+/* Explore detail pages are independent documents: their source owns the whole
+   body and the generator only adds the shared head (meta/theme/styles/scripts).
+   They deliberately do not carry the site header/footer chrome. */
+const { listExplore } = require(join(root, 'scripts/lib/articles.cjs'));
+const exploreDetailPages = new Set(
+  listExplore().map((item) => item.file.replace(/page\.html$/, 'index.html'))
+);
 
 /** Collect every local reference from a page and assert the target exists. */
 function checkLocalReferences(page) {
@@ -100,14 +99,15 @@ test('404.html only uses root-absolute asset and page paths', () => {
     if (/^(?:https?:|\/|#)/i.test(reference)) continue;
     assert.fail(`404.html: relative reference "${reference}" breaks on nested unknown URLs`);
   }
+
+  assert.match(source, /class="ui-button"[^>]*href="\/#writing"[^>]*>浏览文章</, '404 offers writing instead of projects');
+  assert.doesNotMatch(source, /浏览项目/);
 });
 
 for (const page of pages) {
   test(`${page}: local links and assets resolve`, () => {
     checkLocalReferences(page);
   });
-
-  if (isRedirectStub(page)) continue;
 
   test(`${page}: has one h1 and the expected head metadata`, () => {
     const source = read(page);
@@ -201,7 +201,7 @@ function normalizeChrome(block) {
     .trim();
 }
 
-test('every page shares one header and footer', () => {
+test('shared pages keep one header and footer while explore detail pages own their layout', () => {
   const reference = read('index.html');
 
   for (const [tag, className] of [
@@ -211,9 +211,17 @@ test('every page shares one header and footer', () => {
     const expected = normalizeChrome(chrome(reference, tag, className));
 
     for (const page of pages) {
-      if (isRedirectStub(page)) continue;
+      const source = read(page);
+      if (exploreDetailPages.has(page)) {
+        assert.doesNotMatch(
+          source,
+          /class="site-header"|class="ui-container site-footer"/,
+          `${page}: explore detail page must not inject site chrome`
+        );
+        continue;
+      }
       assert.equal(
-        normalizeChrome(chrome(read(page), tag, className)),
+        normalizeChrome(chrome(source, tag, className)),
         expected,
         `${page}: <${tag}> drifted from the shared layout`
       );
@@ -255,14 +263,19 @@ test('homepage orders writing, projects and explore consistently', () => {
   assert.match(githubLinks[0][0], /target="_blank"/);
 });
 
-test('every public repository gets a project card', () => {
+test('homepage previews the first four repositories as project cards', () => {
   const source = read('index.html');
   const snapshot = JSON.parse(read('assets/data/repos.json'));
+  const limit = 4;
 
-  const cards = [...source.matchAll(/<article class="project-item[^"]*">[\s\S]*?<\/article>/g)].map(
+  const cards = [...source.matchAll(/<article class="project-item[^"]*"[^>]*>[\s\S]*?<\/article>/g)].map(
     (match) => match[0]
   );
-  assert.equal(cards.length, snapshot.repos.length, 'one card per repository in the snapshot');
+  assert.equal(
+    cards.length,
+    Math.min(snapshot.repos.length, limit),
+    `the homepage shows at most ${limit} project cards`
+  );
   assert.ok(cards.length >= 1, 'the project section must not be empty');
 
   const snapshotNames = snapshot.repos.map((repo) => repo.name);
@@ -273,11 +286,13 @@ test('every public repository gets a project card', () => {
     /* Order and identity follow the snapshot exactly. */
     assert.match(card, new RegExp(`PROJECT / ${String(index + 1).padStart(3, '0')}`));
     assert.ok(
-      card.includes(`href="${repo.url}"`),
-      `${repo.name}: the card must link to its repository`
+      card.includes(`data-repo="${repo.name}"`),
+      `${repo.name}: the card needs a stable hook for client redraws`
     );
-    assert.match(card, /target="_blank"/);
-    assert.match(card, /rel="noopener noreferrer"/);
+    assert.ok(
+      card.includes(`<a class="project-item__link" href="${repo.url}" target="_blank" rel="noopener noreferrer">`),
+      `${repo.name}: the title must link to its repository in a new window`
+    );
     assert.match(card, /<span class="visually-hidden">（新窗口打开）<\/span>/);
     assert.match(card, /class="project-item__pushed[^"]*"[^>]*>\d{4}\.\d{2}</, `${repo.name}: needs a push date`);
     /* The repository name is one line with a scrollable inner span, so a long
@@ -318,8 +333,22 @@ test('every public repository gets a project card', () => {
     } else {
       assert.doesNotMatch(card, /project-spark/, `${repo.name}: no empty sparkline`);
     }
-    if (repo.description) {
-      assert.ok(card.includes(repo.description.replace(/</g, '&lt;')));
+    if (repo.commit) {
+      const commitLink =
+        `<a class="project-commit" href="${repo.url}/commit/${repo.commit}" ` +
+        `target="_blank" rel="noopener noreferrer">` +
+        `<span class="mono" lang="en">${repo.commit.slice(0, 7)}</span>` +
+        `<span class="visually-hidden">（新窗口打开）</span></a>`;
+      assert.ok(
+        card.includes(`class="project-description">最新提交 ${commitLink}</span>`),
+        `${repo.name}: the description line must show the latest commit id as a link`
+      );
+      const titleLink = card.match(/<a class="project-item__link"[\s\S]*?<\/a>/);
+      assert.ok(titleLink, `${repo.name}: the title link must close on its own`);
+      assert.ok(
+        !titleLink[0].includes('project-commit') && !/<a\b/.test(titleLink[0].slice(titleLink[0].indexOf('>') + 1)),
+        `${repo.name}: the commit link must not be nested inside the repository link`
+      );
     } else {
       assert.match(card, /class="project-description">[^<]*(项目|仓库)/, `${repo.name}: needs a factual summary`);
       assert.doesNotMatch(card, /这个仓库还没有写描述/, `${repo.name}: no filler copy`);
@@ -350,6 +379,7 @@ test('every public repository gets a project card', () => {
     else assert.equal(seenArchived, false, `${repo.name}: archived repositories must sort last`);
     assert.match(repo.url, /^https:\/\/github\.com\/ziangdotz\//, `${repo.name}: unexpected host`);
     assert.match(repo.pushed, /^\d{4}-\d{2}-\d{2}$/, `${repo.name}: malformed push date`);
+    assert.match(repo.commit, /^(?:[0-9a-f]{40})?$/, `${repo.name}: malformed latest commit id`);
   }
 
   const css = read('assets/css/style.css');
@@ -361,8 +391,18 @@ test('every public repository gets a project card', () => {
   );
   assert.match(
     css,
-    /\.project-item__link \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) clamp\(200px, 42%, 260px\);/,
+    /\.project-item__inner \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) clamp\(200px, 42%, 260px\);/,
     'the card must keep copy on the left and the panel on the right'
+  );
+  assert.match(
+    css,
+    /\.project-commit \{[^}]*color: var\(--accent\);[^}]*text-decoration: none;/,
+    'the commit id is a real link styled with palette tokens'
+  );
+  assert.match(
+    css,
+    /\.project-commit:hover \{[^}]*color: var\(--accent-hover\);[^}]*text-decoration: underline;/,
+    'the commit link must respond on hover'
   );
   assert.match(
     css,
@@ -386,15 +426,348 @@ test('every public repository gets a project card', () => {
   );
 });
 
+test('homepage caps previews and links to archives only when truncated', () => {
+  const source = read('index.html');
+  const snapshot = JSON.parse(read('assets/data/repos.json'));
+  const { listArticles, listExplore } = require(join(root, 'scripts/lib/articles.cjs'));
+  const articles = listArticles();
+  const explore = listExplore();
+  const sections = [
+    { key: 'writing', total: articles.length, limit: 4, unit: '篇', archive: 'writing.html' },
+    { key: 'projects', total: snapshot.repos.length, limit: 4, unit: '个', archive: 'projects.html' },
+    { key: 'explore', total: explore.length, limit: 5, unit: '条', archive: 'explore.html' },
+  ];
+
+  for (const section of sections) {
+    const region = source.match(
+      new RegExp(`<!-- sync:${section.key}-more:start -->([\\s\\S]*?)<!-- sync:${section.key}-more:end -->`)
+    )[1];
+    if (section.total > section.limit) {
+      assert.match(region, new RegExp(`href="/${section.archive}"`), `${section.key}: missing archive link`);
+      assert.ok(
+        region.includes(`查看全部 ${section.total} ${section.unit}`),
+        `${section.key}: link must state the full count`
+      );
+    } else {
+      assert.equal(region.trim(), '', `${section.key}: no archive link until the preview is truncated`);
+    }
+  }
+
+  const asides = [...source.matchAll(/<div class="section-aside">([\s\S]*?)<\/div>/g)].map(
+    (match) => match[1]
+  );
+  assert.equal(asides.length, sections.length, 'each homepage section needs one aside');
+  for (const [index, aside] of asides.entries()) {
+    const section = sections[index];
+    const noteAt = aside.indexOf('class="section-note"');
+    const moreAt = aside.indexOf('class="ui-text-link section-more"');
+    assert.ok(noteAt !== -1, `${section.key}: missing section note`);
+    if (section.total > section.limit) {
+      assert.ok(
+        moreAt !== -1 && moreAt < noteAt,
+        `${section.key}: archive link must sit above the section note`
+      );
+    } else {
+      assert.equal(moreAt, -1, `${section.key}: unexpected archive link`);
+    }
+  }
+
+  const css = read('assets/css/style.css');
+  assert.match(
+    css,
+    /\.section-more \{[^}]*min-height: 0;[^}]*font-size: var\(--fs-xs\);[^}]*line-height: var\(--lh-label\);/,
+    'the section more link must stay within the heading row height'
+  );
+
+  const homeRepos = [...source.matchAll(/data-repo="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(
+    homeRepos,
+    snapshot.repos.slice(0, 4).map((repo) => repo.name),
+    'the homepage shows the first four repositories in snapshot order'
+  );
+  assert.equal(
+    [...source.matchAll(/<article class="post-item">/g)].length,
+    Math.min(articles.length, 4),
+    'the homepage shows at most four writing cards'
+  );
+  assert.equal(
+    [...source.matchAll(/data-explore-target="/g)].length,
+    Math.min(explore.length, 5),
+    'the homepage shows at most five explore cards'
+  );
+});
+
+test('archive pages render every item behind the homepage previews', () => {
+  const { listArticles, listExplore, exploreHref, escapeHtml, escapeXml, normalizeFacets } = require(
+    join(root, 'scripts/lib/articles.cjs')
+  );
+  const articles = listArticles();
+  const explore = listExplore();
+  const snapshot = JSON.parse(read('assets/data/repos.json'));
+
+  const writing = read('writing.html');
+  assert.match(writing, /<h1 id="archive-heading">全部文章<\/h1>/);
+  assert.match(writing, /<section class="archive" data-archive="writing"/);
+  assert.match(writing, /<div class="archive-toolbar" data-archive-toolbar role="search" aria-label="筛选全部文章" hidden>/);
+  assert.match(writing, /href="\/index.html#writing" aria-current="location">writing<\/a>/);
+  assert.match(writing, /href="\/index.html#writing">← 返回首页 · 文章<\/a>/);
+  assert.equal((writing.match(/aria-current="location"/g) || []).length, 1);
+  const writingCards = [...writing.matchAll(/<article class="archive-item"[\s\S]*?<\/article>/g)].map(
+    (match) => match[0]
+  );
+  assert.equal(writingCards.length, articles.length, 'writing archive lists every article');
+  const writingFacets = normalizeFacets(articles.flatMap((article) => article.facets));
+  assert.equal(
+    [...writing.matchAll(/class="ui-chip archive-chip"/g)].length,
+    writingFacets.length,
+    'each article facet gets one filter chip'
+  );
+  for (const [index, article] of articles.entries()) {
+    const card = writingCards[index];
+    assert.ok(card.includes(`href="${article.href}"`), `${article.title}: archive link`);
+    assert.ok(card.includes(article.title), `${article.title}: archive title`);
+    assert.ok(
+      card.includes(`data-facets="${escapeXml(JSON.stringify(article.facets))}"`),
+      `${article.title}: unified facets`
+    );
+    assert.ok(
+      card.includes(`data-search="${escapeXml(article.search)}"`),
+      `${article.title}: search index`
+    );
+    assert.match(card, /class="post-item__cover" data-cover="(16:9|4:3)" aria-hidden="true"/);
+    assert.match(card, /<svg viewBox="0 0 (160 90|120 90)"/);
+    assert.match(card, /<div class="archive-item__body">/, 'card body is a valid container around the heading');
+  }
+
+  const explorePage = read('explore.html');
+  assert.match(explorePage, /<h1 id="archive-heading">全部探索<\/h1>/);
+  assert.match(explorePage, /<section class="archive" data-archive="explore"/);
+  assert.match(explorePage, /<div class="archive-toolbar" data-archive-toolbar role="search" aria-label="筛选全部探索" hidden>/);
+  assert.match(explorePage, /<div class="archive-list archive-list--explore" data-archive-list>/, 'explore archive uses the gallery grid');
+  assert.match(explorePage, /href="\/index.html#explore" aria-current="location">explore<\/a>/);
+  assert.match(explorePage, /href="\/index.html#explore">← 返回首页 · 探索<\/a>/);
+  assert.equal((explorePage.match(/aria-current="location"/g) || []).length, 1);
+  const exploreCards = [...explorePage.matchAll(/<article class="archive-item"[\s\S]*?<\/article>/g)].map(
+    (match) => match[0]
+  );
+  assert.equal(exploreCards.length, explore.length, 'explore archive lists every explore page');
+  for (const [index, item] of explore.entries()) {
+    const card = exploreCards[index];
+    assert.ok(
+      card.includes(`href="${escapeHtml(exploreHref(item))}"`),
+      `${item.title}: archive link`
+    );
+    assert.match(
+      card,
+      /<a class="archive-item__link" href="[^"]+" target="_blank" rel="noopener noreferrer">/,
+      `${item.title}: explore archive cards open a new tab`
+    );
+    assert.match(
+      card,
+      /<span class="visually-hidden">（新窗口打开）<\/span>/,
+      `${item.title}: new-tab hint`
+    );
+    assert.ok(card.includes(item.title), `${item.title}: archive title`);
+    assert.ok(
+      card.includes(`data-facets="${escapeXml(JSON.stringify(item.facets))}"`),
+      `${item.title}: unified facets`
+    );
+    assert.ok(
+      card.includes(`data-search="${escapeXml(item.search)}"`),
+      `${item.title}: search index`
+    );
+    assert.match(card, /class="post-item__cover" data-cover="16:9" aria-hidden="true"/);
+    assert.match(card, /<svg viewBox="0 0 160 90"/);
+    assert.match(card, /<div class="archive-item__body">/);
+  }
+
+  const projectsPage = read('projects.html');
+  assert.match(projectsPage, /<h1 id="archive-heading">全部项目<\/h1>/);
+  assert.match(projectsPage, /<section class="archive" data-archive="projects"/);
+  assert.match(projectsPage, /<div class="archive-toolbar" data-archive-toolbar role="search" aria-label="筛选全部项目" hidden>/);
+  assert.match(projectsPage, /href="\/index.html#projects" aria-current="location">projects<\/a>/);
+  assert.match(projectsPage, /href="\/index.html#projects">← 返回首页 · 项目<\/a>/);
+  assert.equal((projectsPage.match(/aria-current="location"/g) || []).length, 1);
+  assert.match(projectsPage, /class="project-grid" data-archive-list/);
+  const projectCards = [...projectsPage.matchAll(/<article class="project-item[^"]*"[^>]*>[\s\S]*?<\/article>/g)].map(
+    (match) => match[0]
+  );
+  assert.equal(projectCards.length, snapshot.repos.length, 'projects archive lists every repository');
+  const languages = [...new Set(snapshot.repos.map((repo) => repo.language).filter(Boolean))];
+  for (const language of languages) {
+    assert.ok(projectsPage.includes(`<option value="${language}">${language}</option>`));
+  }
+  for (const [index, repo] of snapshot.repos.entries()) {
+    const card = projectCards[index];
+    assert.match(card, /data-archive-item/);
+    assert.ok(card.includes(`data-language="${repo.language || ''}"`));
+    assert.match(card, /data-status="(?:active|paused|archived)"/);
+    assert.match(card, new RegExp(`data-search="[^"]*${repo.name.toLowerCase()}`));
+    assert.ok(
+      card.includes(`data-facets="${escapeXml(JSON.stringify(repo.topics || []))}"`),
+      `${repo.name}: topics become facets`
+    );
+    if (repo.archived) assert.match(card, /data-status="archived"/);
+  }
+
+  /* Without JS the toolbar stays hidden and every card is present and visible. */
+  for (const page of [writing, explorePage, projectsPage]) {
+    assert.match(page, /data-archive-empty hidden/);
+    assert.match(page, /data-archive-reset disabled/);
+    assert.doesNotMatch(page, /<article[^>]*\bhidden\b/, 'cards are never hidden in the source');
+  }
+});
+
+test('facets unify article categories and explore tags', () => {
+  const {
+    listArticles,
+    listExplore,
+    normalizeFacets,
+    normalizeSearch,
+  } = require(join(root, 'scripts/lib/articles.cjs'));
+  assert.deepEqual(
+    normalizeFacets([' 设计 ', '设计', '色彩', '', 'Deep', 'deep']),
+    ['设计', '色彩', 'Deep'],
+    'facets trim, drop blanks and de-duplicate case-insensitively in order'
+  );
+
+  for (const article of listArticles()) {
+    assert.deepEqual(article.facets, normalizeFacets([article.category, ...article.tags]));
+    assert.equal(article.facets[0], article.category, 'the category leads the article facets');
+    assert.equal(
+      article.search,
+      normalizeSearch([article.directory, article.summary, article.category, article.tags, article.kicker])
+    );
+  }
+  for (const item of listExplore()) {
+    assert.deepEqual(item.facets, normalizeFacets([item.tag, ...item.tags]));
+    if (item.tag) assert.ok(item.facets.includes(item.tag), 'the primary tag leads explore facets');
+    assert.equal(
+      item.search,
+      normalizeSearch([item.directory, item.summary, item.tag, item.tags, item.kicker])
+    );
+  }
+  assert.match(read('templates/explore.html'), /# tags:/, 'explore template documents optional tags');
+});
+
+test('detail pages have no archive back labels', () => {
+  const { listArticles, listExplore } = require(join(root, 'scripts/lib/articles.cjs'));
+  for (const article of listArticles()) {
+    const page = read(article.file.replace(/正文\.md$/, 'index.html'));
+    assert.doesNotMatch(
+      page,
+      /返回全部文章|href="\/writing\.html">←/,
+      `${article.title}: article detail must not inject a back label`
+    );
+  }
+  for (const item of listExplore()) {
+    const page = read(item.file.replace(/page\.html$/, 'index.html'));
+    assert.doesNotMatch(
+      page,
+      /返回全部探索|href="\/explore\.html">←/,
+      `${item.title}: explore detail is independent and has no generated back label`
+    );
+  }
+  assert.doesNotMatch(
+    read('templates/explore.html'),
+    /返回全部探索|href="\/explore\.html">←/,
+    'the explore starter must not prescribe a back label'
+  );
+});
+
+test('archive filtering enhances server-rendered cards in place', () => {
+  const source = read('assets/js/site.js');
+  const start = source.indexOf('function initArchiveFilters');
+  assert.ok(start !== -1, 'archive filter initialiser is missing');
+  const block = source.slice(start, source.indexOf('* GitHub contribution refresh', start));
+  assert.match(block, /querySelectorAll\('\[data-archive\]'\)/);
+  assert.match(block, /toolbar\.hidden = false/, 'the toolbar is revealed only after JS attaches');
+  assert.match(block, /selected\.size === 0 \|\| data\.facets\.some\(/, 'tags combine with OR');
+  assert.match(block, /tokens\.length === 0 \|\| tokens\.every\(/, 'search words combine with AND');
+  assert.match(block, /data\.language === language\.value/);
+  assert.match(block, /data\.status === status\.value/);
+  assert.match(block, /data-archive-empty/);
+  assert.match(block, /data-archive-reset/);
+  assert.match(block, /setAttribute\('aria-pressed'/);
+  assert.match(block, /replaceState/, 'filter state mirrors into the URL');
+  assert.match(block, /params\.getAll\('tag'\)/, 'shared filter URLs restore selected tags');
+  assert.match(source, /initArchiveFilters\(\)/, 'filters initialise with the rest of the page');
+
+  const css = read('assets/css/style.css');
+  assert.match(css, /\.archive-toolbar \{[^}]*display: flex;/);
+  assert.match(css, /\.archive-search \{[\s\S]*?flex: 1 1 260px;/, 'search shares the row with selects');
+  assert.match(css, /\.archive-toolbar__row > \.archive-search:only-child \{[^}]*flex: 0 1 560px;/, 'solo search fields stay compact on desktop');
+  assert.match(css, /@media \(max-width: 720px\) \{[\s\S]*?\.archive-toolbar__row > \.archive-search:only-child \{[^}]*flex: 1 1 100%;/, 'solo search fields return to full width on narrow screens');
+  assert.match(css, /\.archive-item__link \{[^}]*display: grid;/);
+  assert.match(css, /\.archive-chip\[aria-pressed='true'\] \{[^}]*background: var\(--accent-soft\);/);
+  assert.match(css, /@media \(pointer: coarse\) \{[\s\S]*?\.archive-chip \{[\s\S]*?min-height: 44px;/);
+  assert.match(css, /\.ui-text-link \{[^}]*padding: 0;[^}]*border: 0;[^}]*background: transparent;/, 'text-link button resets native button chrome');
+  assert.match(css, /\.archive-fieldset \{[^}]*display: block;/, 'the fieldset legend needs a normal block flow');
+  assert.match(css, /\.archive-chips \{[^}]*margin-top: 6px;/, 'chips keep the same label gap as inputs');
+  assert.match(css, /\.archive-item:hover \.post-item__cover \{[^}]*border-color: var\(--border-strong\);/, 'archive covers follow the card hover border');
+  assert.match(css, /@media \(max-width: 720px\) \{[\s\S]*?\.archive-item__link \{[^}]*padding: 18px 20px;[^}]*gap: 14px;/, 'archive rows tighten like homepage article cards');
+  assert.match(css, /\.archive-list--explore \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/, 'explore archive is a three-column gallery');
+  assert.match(css, /\.archive-list--explore \.archive-item__link \{[^}]*flex-direction: column;/, 'explore cards stack cover over copy');
+  assert.match(css, /\.archive-list--explore \.archive-item__link \.post-item__cover \{[^}]*order: -1;/, 'explore covers lead the card at every width');
+  assert.match(css, /@media \(max-width: 960px\) \{[\s\S]*?\.archive-list--explore \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/, 'explore archive falls to two columns on tablets');
+  assert.match(css, /@media \(max-width: 480px\) \{[\s\S]*?\.archive-list--explore \{[^}]*grid-template-columns: minmax\(0, 1fr\);/, 'explore archive falls to one column on phones');
+  assert.match(css, /@media \(max-width: 480px\) \{[\s\S]*?\.archive-item \.post-item__cover \{[^}]*order: 0;/, 'archive covers sit below the copy on narrow screens');
+  assert.match(css, /@media \(max-width: 480px\) \{[\s\S]*?\.archive-list--explore \.archive-item__link \.post-item__cover \{[^}]*order: -1;/, 'explore covers keep leading the card on phones');
+  assert.match(block, /显示 \$\{visible\} \/ 共 \$\{totalLabel\}/, 'filtered count includes 共');
+  assert.match(block, /addEventListener\('search'/, 'native search clear and Enter apply immediately');
+  assert.match(block, /shouldRefocus[\s\S]*?firstLink\.focus\(\{ preventScroll: true \}\)/, 'resetting hands focus to the first restored card');
+});
+
+test('repository snapshots carry each latest commit id', () => {
+  const snapshot = JSON.parse(read('assets/data/repos.json'));
+  const { parseCommit, parse } = require('../scripts/repos.cjs');
+  assert.match(snapshot.fetched, /^\d{4}-\d{2}-\d{2}$/);
+
+  for (const repo of snapshot.repos) {
+    assert.match(repo.commit, /^(?:[0-9a-f]{40})?$/, `${repo.name}: malformed latest commit id`);
+    if (repo.commit) {
+      /* Every public repository lives on the full archive page. */
+      const card = read('projects.html').match(
+        new RegExp(`<article class="project-item[^"]*"[^>]*>(?:(?!</article>)[\\s\\S])*?${repo.name}[\\s\\S]*?</article>`)
+      );
+      assert.ok(card, `${repo.name}: missing project card`);
+      assert.ok(card[0].includes(repo.commit.slice(0, 7)), `${repo.name}: card must show the commit id`);
+    }
+  }
+
+  assert.equal(
+    parseCommit(JSON.stringify([{ sha: 'a'.repeat(40) }])),
+    'a'.repeat(40),
+    'a 40-hex SHA is accepted'
+  );
+  assert.equal(parseCommit('[]'), '', 'an empty history yields no commit id');
+  assert.equal(parseCommit('not json'), '', 'malformed responses are ignored');
+  assert.equal(parseCommit(JSON.stringify([{ sha: 'short' }])), '', 'only full SHAs are accepted');
+
+  const parsed = parse(
+    JSON.stringify([
+      {
+        name: 'demo',
+        fork: false,
+        archived: false,
+        pushed_at: '2026-12-01T00:00:00Z',
+        html_url: 'https://github.com/ziangdotz/demo',
+      },
+    ])
+  );
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].commit, '', 'parse() starts without a commit id until fetched');
+});
+
 test('every post card carries a themed inline cover', () => {
   const source = read('index.html');
   const { listArticles } = require(join(root, 'scripts/lib/articles.cjs'));
-  const articles = listArticles();
+  const articles = listArticles().slice(0, 4);
 
   const cards = [...source.matchAll(/<article class="post-item">[\s\S]*?<\/article>/g)].map(
     (match) => match[0]
   );
-  assert.equal(cards.length, articles.length, 'one card per article');
+  assert.equal(cards.length, articles.length, 'one card per article shown on the homepage');
 
   const motifs = new Set();
 
@@ -487,7 +860,7 @@ test('the hero spotlight reveals a decorative English layer', () => {
   assert.match(plain, /^Hello, I'm ziangdotz\.$/, 'the English line drifted');
   assert.match(chinese, /^你好，我是 ziangdotz\.$/, 'the Chinese line drifted');
 
-  /* Both lines are ordinary left-aligned text: same left edge, normal spacing. */
+  /* Both lines are ordinary centered text: same box, normal spacing. */
   assert.match(
     text[2],
     /<span class="hero-line__prefix">Hello, I'm<\/span>\s*<span class="hero-line__name">ziangdotz<span class="accent">\.<\/span><\/span>/,
@@ -502,8 +875,13 @@ test('the hero spotlight reveals a decorative English layer', () => {
   const css = read('assets/css/style.css');
   assert.match(
     css,
-    /\.hero-line \{[^}]*letter-spacing: 0;[^}]*text-align: left;/,
-    'the headline must use normal letter spacing and a left edge'
+    /\.hero-line \{[^}]*letter-spacing: 0;[^}]*text-align: center;/,
+    'the headline must use normal letter spacing and be centered in its column'
+  );
+  assert.match(
+    css,
+    /\.hero-spotlight__text \{[^}]*text-align: center;/,
+    'the inverted English line must be centered in the same column'
   );
   /* The backdrop spans the whole hero, not just the left column. */
   assert.match(hero, /<div class="hero-pattern" aria-hidden="true">/, 'the texture is one shared backdrop');
@@ -628,12 +1006,12 @@ test('the hero spotlight reveals a decorative English layer', () => {
     /\.hero-spotlight__inner \{[^}]*grid-template-columns: minmax\(0, 1\.3fr\) minmax\(320px, 0\.7fr\);/,
     'the layer must mirror the hero grid so both lines overlap'
   );
-  /* No margin, padding or grid column between prefix and name: one space only. */
-  const prefixRule = css.match(/\.hero-line__prefix[^{]*\{[^}]*\}/)[0];
-  assert.doesNotMatch(
-    prefixRule,
-    /margin|padding|width|grid/,
-    'the prefix must not add its own spacing; the HTML space is the gap'
+  /* The prefix reserves the width of the longer Chinese prefix, so both
+     languages produce the same line box and their names align when centered. */
+  assert.match(
+    css,
+    /\.hero-line__prefix \{[^}]*display: inline-block;[^}]*inline-size: 5em;[^}]*text-align: right;/,
+    'the prefix must reserve one shared width and align its text to the right'
   );
   assert.match(
     css,
@@ -788,6 +1166,367 @@ test('homepage hero shows a GitHub contribution card built from the snapshot', (
   assert.match(aside, new RegExp(`>${longest}<`), 'longest streak drifted');
   assert.match(aside, new RegExp(`>${window.reduce((sum, day) => sum + day[2], 0)}<`));
   assert.match(aside, new RegExp(`>${window.filter((day) => day[2] > 0).length}<`));
+
+  /* Every cell carries the exact day and count so the styled tooltip can
+     describe it on hover / touch; title stays as the no-JS fallback. */
+  const details = [...grid.matchAll(
+    /class="contrib-cell" data-level="(\d)" data-date="(\d{4}-\d{2}-\d{2})" data-count="(\d+)" title="([^"]+)"/g
+  )].map((match) => ({
+    level: Number(match[1]),
+    date: match[2],
+    count: Number(match[3]),
+    title: match[4],
+  }));
+  assert.equal(details.length, window.length, 'each contribution cell needs its day and count');
+  assert.deepEqual(
+    details,
+    window.map(([date, level, count]) => ({
+      level,
+      date,
+      count,
+      title: count ? `${date} · ${count} 次贡献` : `${date} · 无贡献`,
+    })),
+    'contribution cell tooltip data must match the snapshot'
+  );
+
+  const css = read('assets/css/style.css');
+  assert.match(css, /\.contrib-graph \{[^}]*position: relative;/, 'tooltip positions against the graph');
+  assert.match(
+    css,
+    /\.contrib-tooltip \{[^}]*position: absolute;[^}]*background: var\(--ink\);[^}]*color: var\(--bg\);/,
+    'tooltip uses theme tokens'
+  );
+  assert.match(
+    css,
+    /@media \(forced-colors: active\) \{[\s\S]*?\.contrib-tooltip \{[^}]*background: Canvas;[^}]*color: CanvasText;/,
+    'tooltip stays legible in forced colors'
+  );
+
+  const script = read('assets/js/site.js');
+  assert.match(script, /function setupContributionTooltip\(/, 'drop-in tooltip enhancement');
+  assert.match(script, /grid\.addEventListener\('pointerover'/, 'mouse hover shows the daily tooltip');
+  assert.match(script, /grid\.addEventListener\('pointerdown'/, 'touch can reveal the daily tooltip');
+  assert.match(script, /removeAttribute\('title'\)/, 'native titles are removed once the styled tooltip is active');
+  assert.match(script, /syncTooltip\(\);/, 'redrawn cells keep the tooltip data in sync');
+});
+
+test('contribution snapshots serialize to a stable diff-friendly format', () => {
+  const { formatSnapshot } = require('../scripts/contributions.cjs');
+  const raw = read('assets/data/contributions.json');
+  assert.equal(
+    formatSnapshot(JSON.parse(raw)),
+    raw,
+    'the committed snapshot must be exactly what npm run contributions writes'
+  );
+});
+
+test('scheduled deploy refreshes contributions without committing to the repo', () => {
+  const workflow = read('.github/workflows/deploy.yml');
+  assert.match(workflow, /schedule:\s*\n\s*- cron: '23 \*\/6 \* \* \*'/, 'expected a 6-hourly schedule');
+  assert.match(
+    workflow,
+    /^permissions:\n\s{2}contents: read$/m,
+    'the workflow only deploys; refreshed snapshots are never committed back'
+  );
+  assert.doesNotMatch(
+    workflow,
+    /\bgit (?:push|commit|add)\b|commit-contributions/,
+    'scheduled runs must not commit or push generated or refreshed content'
+  );
+  assert.match(
+    workflow,
+    /name: Refresh contributions \(scheduled\)\n\s+if: github\.event_name == 'schedule'[\s\S]*?if ! npm run contributions; then[\s\S]*?::warning[\s\S]*?fi/,
+    'scheduled runs refresh the snapshot and warn instead of failing on fetch errors'
+  );
+  assert.match(
+    workflow,
+    /name: Refresh repositories \(scheduled\)\n\s+if: github\.event_name == 'schedule'[\s\S]*?if ! npm run repos; then[\s\S]*?::warning[\s\S]*?fi/,
+    'scheduled runs refresh repository commit ids and warn instead of failing on fetch errors'
+  );
+  assert.match(
+    workflow,
+    /name: Sync content \(scheduled\)\n\s+if: github\.event_name == 'schedule'\n\s+run: npm run sync/,
+    'scheduled runs sync before build so the homepage region is current'
+  );
+  assert.match(
+    workflow,
+    /- name: Refresh contributions[\s\S]*?- name: Refresh repositories[\s\S]*?- name: Sync content[\s\S]*?- name: Build[\s\S]*?- name: Test[\s\S]*?- name: Verify generated content[\s\S]*?- uses: actions\/upload-pages-artifact/,
+    'refresh must happen before build, test and sync verification, then upload the deploy artifact'
+  );
+});
+
+test('hero contribution card exposes an accessible refresh control', () => {
+  const source = read('index.html');
+  const aside = source.match(/<aside class="ui-card hero-aside"[\s\S]*?<\/aside>/)[0];
+
+  const button = aside.match(/<button\b[^>]*data-contrib-refresh[^>]*>[\s\S]*?<\/button>/);
+  assert.ok(button, 'the contribution card needs a refresh button');
+  assert.match(button[0], /type="button"/);
+  assert.match(button[0], /class="ui-icon-button contrib-refresh__button"/);
+  assert.match(button[0], /aria-label="刷新 GitHub 贡献"/);
+  assert.match(button[0], /title="刷新 GitHub 贡献"/);
+  assert.match(button[0], /\bhidden\b/, 'the button starts hidden until JS attaches its handler');
+  assert.match(
+    button[0],
+    /<svg class="ui-icon" aria-hidden="true"><use href="#icon-refresh"><\/use><\/svg>/,
+    'the button needs the refresh icon from the page sprite'
+  );
+
+  assert.match(
+    aside,
+    /<span class="ui-card__note mono" lang="en" data-contrib-updated>updated \d{4}\.\d{2}\.\d{2}<\/span>/
+  );
+  assert.match(
+    aside,
+    /<p class="contrib-refresh__status" role="status" aria-live="polite" data-contrib-status><\/p>/,
+    'refresh feedback needs a polite live region'
+  );
+  assert.match(aside, /data-contrib-months/, 'the redraw target for month labels is missing');
+  assert.match(aside, /data-contrib-grid/, 'the redraw target for the calendar is missing');
+  for (const stat of ['total', 'active', 'streak']) {
+    assert.match(aside, new RegExp(`data-contrib-stat="${stat}"`), `missing redraw target ${stat}`);
+  }
+});
+
+test('contribution refresh reads only same-origin resources', () => {
+  const source = read('assets/js/site.js');
+
+  assert.match(source, /function initContributionRefresh\(/);
+  assert.match(source, /fetch\('\/__refresh',\s*\{\s*method: 'POST'/);
+  assert.match(source, /fetch\(`assets\/data\/contributions\.json\?t=\$\{Date\.now\(\)\}`/);
+  assert.match(
+    source,
+    /fetch\(`assets\/data\/repos\.json\?t=\$\{Date\.now\(\)\}`/,
+    'the same refresh must re-read the repository snapshot for project cards'
+  );
+  assert.match(source, /cache: 'no-store'/);
+  assert.match(
+    source,
+    /link\.className = 'project-commit';[\s\S]*?link\.href = `\$\{repoBaseUrl\(repo\.url\)\}\/commit\/\$\{repo\.commit\}`;[\s\S]*?link\.target = '_blank';[\s\S]*?link\.rel = 'noopener noreferrer';/,
+    'project commit ids must redraw as safe new-window links'
+  );
+  assert.match(
+    source,
+    /const REPO_ORIGIN = 'https:' \+ '\/\/github\.com\/ziangdotz\/';/,
+    'commit links must be assembled without URL literals'
+  );
+  assert.match(
+    source,
+    /async function applySnapshots\(\) \{\s*const \[data, repositories\] = await Promise\.all\(\[loadSnapshot\(\), loadRepositories\(\)\]\);\s*render\(data\);\s*renderProjects\(repositories\);/,
+    'contributions and project cards must refresh together'
+  );
+  assert.match(
+    source,
+    /\['127\.0\.0\.1', 'localhost', '::1', '\[::1\]'\]\.includes\(location\.hostname\)/,
+    'local detection must use a loopback hostname allowlist, not a URL literal'
+  );
+  assert.doesNotMatch(
+    source,
+    /https?:\/\//,
+    'site.js must not carry URL literals; the browser never asks GitHub for anything'
+  );
+
+  /* Refreshing turns the `updated` note itself into the state line: it flips to
+     `updating…` while the request runs, then to `updated YYYY.MM.DD HH:MM:SS`
+     built from the local clock, and the separate status line stays for errors
+     and the online hint. */
+  assert.doesNotMatch(source, /已刷新：/, 'the status line must not repeat the date');
+  assert.match(
+    source,
+    /function setNote\(text, state\) \{\s*updated\.textContent = text;\s*if \(state\) updated\.dataset\.state = state;\s*else delete updated\.dataset\.state;/,
+    'the updated note needs its own state setter'
+  );
+  assert.match(
+    source,
+    /function stamp\(date\) \{[\s\S]*?padStart\(2, '0'\)[\s\S]*?getFullYear\(\)[\s\S]*?getMonth\(\) \+ 1[\s\S]*?getDate\(\)[\s\S]*?getHours\(\)[\s\S]*?getMinutes\(\)[\s\S]*?getSeconds\(\)/,
+    'the timestamp must be formatted locally down to the second'
+  );
+  assert.match(
+    source,
+    /setNote\('updating…', 'updating'\);/,
+    'the note should show the updating state before the request starts'
+  );
+  assert.match(
+    source,
+    /const data = await applySnapshots\(\);\s*setNote\(`updated \$\{stamp\(new Date\(\)\)\}`, 'updated'\);\s*\} else \{/,
+    'a local refresh should stamp the note when it finishes'
+  );
+  assert.match(
+    source,
+    /setNote\(`updated \$\{data\.fetched\.replaceAll\('-', '\.'\)\}`, 'updated'\);/,
+    'the online branch keeps the deployed snapshot date'
+  );
+  assert.match(
+    source,
+    /setNote\(idleNote\);/,
+    'a failed refresh must restore the previous note'
+  );
+});
+
+test('local preview server guards the refresh endpoint', async () => {
+  const http = require('node:http');
+  const { HOST, REFRESH_PATH, STEPS, createServer } = require('../scripts/serve.cjs');
+  assert.equal(HOST, '127.0.0.1', 'the preview server binds loopback only');
+  assert.equal(REFRESH_PATH, '/__refresh');
+  assert.deepEqual(
+    STEPS.map(([name, file]) => `${name}:${file}`),
+    ['contributions:contributions.cjs', 'repos:repos.cjs', 'sync:sync.cjs', 'build:build.cjs'],
+    'refresh must run contributions → repos → sync → build in order'
+  );
+  assert.match(read('scripts/serve.cjs'), /server\.listen\(port, HOST,/);
+  assert.equal(JSON.parse(read('package.json')).scripts.serve, 'node scripts/serve.cjs');
+
+  let calls = 0;
+  let mode = 'ok';
+  let pending = null;
+  let onStart = null;
+
+  const server = createServer({
+    refresh: () => {
+      calls += 1;
+      if (pending) {
+        const gate = new Promise((resolve) => {
+          pending.resolve = resolve;
+        });
+        if (onStart) {
+          onStart();
+          onStart = null;
+        }
+        return gate;
+      }
+      if (mode === 'fail') {
+        return Promise.resolve({ ok: false, step: 'contributions', error: 'fetch failed', steps: [] });
+      }
+      if (mode === 'throw') return Promise.reject(new Error('kaput'));
+      return Promise.resolve({ ok: true, steps: [] });
+    },
+  });
+
+  await new Promise((resolve) => server.listen(0, HOST, resolve));
+  const { port, address } = server.address();
+  assert.equal(address, '127.0.0.1');
+
+  const request = (method, path, headers = {}) =>
+    new Promise((resolve, reject) => {
+      const req = http.request(
+        { host: HOST, port, method, path, headers, agent: false },
+        (res) => {
+          let body = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => {
+            body += chunk;
+          });
+          res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+        }
+      );
+      req.on('error', reject);
+      req.end();
+    });
+
+  try {
+    const get = await request('GET', REFRESH_PATH);
+    assert.equal(get.status, 405);
+    assert.equal(get.headers.allow, 'POST');
+    assert.equal(calls, 0);
+
+    const crossOrigin = await request('POST', REFRESH_PATH, { Origin: 'https://evil.example' });
+    assert.equal(crossOrigin.status, 403);
+
+    const rebinding = await request('POST', REFRESH_PATH, {
+      Host: 'evil.example',
+      Origin: 'http://evil.example',
+    });
+    assert.equal(rebinding.status, 403, 'a non-loopback Host header must be refused');
+
+    const crossSite = await request('POST', REFRESH_PATH, { 'Sec-Fetch-Site': 'cross-site' });
+    assert.equal(crossSite.status, 403);
+    assert.equal(calls, 0, 'refused requests must never start a refresh');
+
+    const ok = await request('POST', REFRESH_PATH, {
+      Origin: `http://${HOST}:${port}`,
+      'Sec-Fetch-Site': 'same-origin',
+    });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(JSON.parse(ok.body), { ok: true, steps: [] });
+    assert.equal(calls, 1);
+
+    mode = 'fail';
+    const failed = await request('POST', REFRESH_PATH, { Origin: `http://${HOST}:${port}` });
+    assert.equal(failed.status, 502);
+    assert.equal(JSON.parse(failed.body).ok, false);
+    assert.equal(JSON.parse(failed.body).step, 'contributions');
+
+    mode = 'throw';
+    const thrown = await request('POST', REFRESH_PATH, { Origin: `http://${HOST}:${port}` });
+    assert.equal(thrown.status, 500);
+
+    mode = 'ok';
+    pending = {};
+    const started = new Promise((resolve) => {
+      onStart = resolve;
+    });
+    const first = request('POST', REFRESH_PATH, { Origin: `http://${HOST}:${port}` });
+    await started;
+    const second = await request('POST', REFRESH_PATH, { Origin: `http://${HOST}:${port}` });
+    assert.equal(second.status, 409, 'a second refresh while one is running must be refused');
+    pending.resolve({ ok: true, steps: [] });
+    pending = null;
+    assert.equal((await first).status, 200);
+
+    const home = await request('GET', '/');
+    assert.equal(home.status, 200);
+    assert.match(home.headers['content-type'], /^text\/html/);
+    assert.match(home.body, /<!doctype html>/i);
+
+    const head = await request('HEAD', '/index.html');
+    assert.equal(head.status, 200);
+    assert.equal(head.body, '');
+
+    const redirect = await request('GET', '/pages');
+    assert.equal(redirect.status, 301);
+    assert.equal(redirect.headers.location, '/pages/');
+
+    for (const path of ['/.git/config', '/.env', '/node_modules/pkg/index.js']) {
+      assert.equal((await request('GET', path)).status, 404, `${path} should be hidden`);
+    }
+    for (const path of ['/..%2fpackage.json', '/%5c..%5cpackage.json']) {
+      assert.equal((await request('GET', path)).status, 403, `${path} should be refused`);
+    }
+    assert.equal((await request('GET', '/this/does/not/exist')).status, 404);
+  } finally {
+    if (pending) pending.resolve({ ok: true, steps: [] });
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('snapshot fetches honour explicit and system proxy settings', () => {
+  const { resolveProxy, parseWindowsProxy, parseMacProxy } = require('../scripts/lib/http.cjs');
+
+  assert.equal(parseWindowsProxy('127.0.0.1:7890'), 'http://127.0.0.1:7890');
+  assert.equal(parseWindowsProxy('http=127.0.0.1:7891;https=127.0.0.1:7892'), 'http://127.0.0.1:7892');
+  assert.equal(parseWindowsProxy(''), '');
+  assert.equal(
+    parseMacProxy(
+      'HTTPEnable : 1\nHTTPProxy : 127.0.0.1\nHTTPPort : 7890\n' +
+        'HTTPSEnable : 1\nHTTPSProxy : 127.0.0.1\nHTTPSPort : 7890'
+    ),
+    'http://127.0.0.1:7890'
+  );
+  assert.equal(parseMacProxy('HTTPSEnable : 0\nHTTPSProxy : 127.0.0.1\nHTTPSPort : 7890'), '');
+  assert.equal(
+    resolveProxy({ HTTPS_PROXY: 'http://10.0.0.1:8888' }, 'win32'),
+    'http://10.0.0.1:8888',
+    'an explicit HTTPS_PROXY must win over the system proxy'
+  );
+  assert.equal(resolveProxy({ all_proxy: 'http://10.0.0.1:8889' }, 'win32'), 'http://10.0.0.1:8889');
+  assert.equal(resolveProxy({}, 'linux'), '', 'platforms without a system proxy reader stay direct');
+
+  /* Both snapshot scripts share the proxy-aware client instead of a private copy. */
+  for (const file of ['scripts/contributions.cjs', 'scripts/repos.cjs']) {
+    const source = read(file);
+    assert.match(source, /require\('\.\/lib\/http\.cjs'\)/, `${file} should use the shared HTTP client`);
+    assert.doesNotMatch(source, /class TunnelAgent|process\.env\.HTTPS_PROXY/, `${file} duplicates proxy code`);
+  }
 });
 
 test('homepage explore section is a horizontal accordion', () => {
@@ -802,9 +1541,15 @@ test('homepage explore section is a horizontal accordion', () => {
   const targets = [...accordion.matchAll(/data-explore-target="([^"]+)"/g)].map(
     (match) => match[1]
   );
-  const { listExplore } = require(join(root, 'scripts/lib/articles.cjs'));
-  const expected = listExplore().map((item) => `explore-${item.slug}`);
-  assert.deepEqual(targets, expected, 'the accordion must list every explore page in order');
+  const {
+    listExplore,
+    parseExploreSource,
+    exploreHref,
+  } = require(join(root, 'scripts/lib/articles.cjs'));
+  const expected = listExplore()
+    .slice(0, 5)
+    .map((item) => `explore-${item.slug}`);
+  assert.deepEqual(targets, expected, 'the accordion must list the homepage explore previews in order');
   assert.ok(targets.length >= 4, 'the accordion needs several cards to read as one');
   assert.equal(cards.length, targets.length, 'one card per explore page');
 
@@ -825,8 +1570,26 @@ test('homepage explore section is a horizontal accordion', () => {
       `${target}: the body must be labelled by its header`
     );
     assert.match(card, /aria-expanded="(true|false)"/, `${target}: needs a disclosure state`);
-    assert.match(card, /class="explore-item__art"[\s\S]*?<svg/, `${target}: needs its rail motif`);
-    assert.match(card, /class="explore-item__cue"/, `${target}: needs the expand cue`);
+    assert.match(
+      card,
+      /class="explore-item__art"[\s\S]*?<svg viewBox="0 0 640 460" preserveAspectRatio="xMinYMid slice"[\s\S]*?<(?:rect|line|path)/,
+      `${target}: needs its website/tool line art, cropped to the left edge`
+    );
+    assert.match(
+      card,
+      /class="explore-item__preview" data-explore-preview="mock" aria-hidden="true">\s*<svg viewBox="0 0 640 460"/,
+      `${target}: expanded state needs its simulated page preview`
+    );
+    assert.doesNotMatch(
+      card,
+      /class="explore-item__cue"/,
+      `${target}: collapsed cards no longer need a chevron at the foot`
+    );
+    assert.doesNotMatch(
+      card,
+      /<\/svg>\s*>\s*<span class="visually-hidden">/,
+      `${target}: the open link arrow must not add a literal > after the icon`
+    );
     assert.match(
       card,
       /class="explore-item__title">\s*<span class="explore-item__title-text title-text">/,
@@ -837,8 +1600,65 @@ test('homepage explore section is a horizontal accordion', () => {
       /href="\/pages\/explore%26experiments\/[^"]+\/"/,
       `${target}: needs a link into the page`
     );
-    assert.match(card, /class="explore-item__summary"/, `${target}: needs the summary`);
+    assert.match(
+      card,
+      /class="explore-item__head"[\s\S]*?target="_blank"[\s\S]*?rel="noopener noreferrer"/,
+      `${target}: the head must open its item in a new tab`
+    );
+    assert.match(
+      card,
+      /class="ui-text-link explore-item__open"[\s\S]*?target="_blank"[\s\S]*?rel="noopener noreferrer"/,
+      `${target}: the footer link must open its item in a new tab`
+    );
+    assert.equal(
+      (card.match(/<span class="visually-hidden">（新窗口打开）<\/span>/g) || []).length,
+      2,
+      `${target}: both links need the new-tab hint`
+    );
+    assert.doesNotMatch(
+      card,
+      /explore-item__summary|explore-item__kicker|explore-item__outline/,
+      `${target}: no descriptive copy belongs in the explore card`
+    );
   }
+
+  /* An explore item can opt into an external destination from page.html front
+     matter; invalid / unsafe schemes fail sync instead of shipping. */
+  const externalSource = `---
+title: 外部示例
+summary: 外部链接示例摘要。
+date: 2026-12-01
+updated: 2026-12-02
+kicker: Explore / external
+tag: 外部
+link: https://example.com/notes
+---
+<div class="prose"><p>本地说明。</p></div>
+`;
+  const external = parseExploreSource('外部示例', 'synthetic/page.html', externalSource);
+  assert.equal(external.externalLink, 'https://example.com/notes');
+  assert.equal(exploreHref(external), 'https://example.com/notes');
+  assert.match(external.href, /^\/pages\/explore%26experiments\/.+\/$/, 'external items keep their local page');
+  assert.throws(
+    () =>
+      parseExploreSource(
+        '外部示例',
+        'synthetic/page.html',
+        externalSource.replace('https://example.com/notes', 'javascript:alert(1)')
+      ),
+    /http or https/,
+    'unsafe link schemes must be rejected'
+  );
+  assert.throws(
+    () =>
+      parseExploreSource(
+        '外部示例',
+        'synthetic/page.html',
+        externalSource.replace('https://example.com/notes', '/relative')
+      ),
+    /absolute http\(s\) URL/,
+    'relative link targets must be rejected'
+  );
 
   assert.equal(
     (accordion.match(/aria-expanded="true"/g) || []).length,
@@ -856,7 +1676,11 @@ test('homepage explore section is a horizontal accordion', () => {
     'every explore card needs a labelled region'
   );
   /* The old list-plus-preview layout must be gone. */
-  assert.doesNotMatch(source, /explore-list|explore-preview|explore-panel/, 'old explore layout removed');
+  assert.doesNotMatch(
+    source,
+    /class="explore-(?:list|preview|panel)\b/,
+    'old explore layout removed'
+  );
 
   const css = read('assets/css/style.css');
   assert.match(
@@ -875,7 +1699,17 @@ test('homepage explore section is a horizontal accordion', () => {
   assert.match(
     css,
     /\.explore-item\.is-active \.explore-item__art \{[^}]*flex-grow: 0;/,
-    'the motif must give up its space when the card opens'
+    'the line art must give up its space when the card opens'
+  );
+  assert.match(
+    css,
+    /\.explore-item__preview \{[^}]*flex: 1 1 0;[^}]*min-height: 0;[^}]*opacity: 0;/,
+    'the page preview fills the remaining card height and starts hidden'
+  );
+  assert.match(
+    css,
+    /\.explore-item\.is-active \.explore-item__preview \{[^}]*opacity: 1;[^}]*transform: none;/,
+    'the page preview replaces the line art when the card opens'
   );
   assert.match(
     css,
@@ -886,6 +1720,16 @@ test('homepage explore section is a horizontal accordion', () => {
     css,
     /@media \(max-width: 960px\)[\s\S]*?\.explore-accordion \{[^}]*flex-direction: column;/,
     'the accordion must stack on narrow screens'
+  );
+  assert.match(
+    css,
+    /\.explore-item__art svg \*,\n\s*\.explore-item__preview svg \*,\n\s*\.archive-list--explore \.post-item__cover svg \* \{[^}]*vector-effect: non-scaling-stroke;/,
+    'rail, preview and archive cover share one on-screen line weight'
+  );
+  assert.match(
+    css,
+    /@media \(max-width: 960px\)[\s\S]*?\.explore-item__preview \{[^}]*aspect-ratio: 640 \/ 460;/,
+    'stacked previews keep the 640:460 preview ratio'
   );
 
   /* Titles are one line; overflow scrolls instead of wrapping. */
@@ -966,19 +1810,18 @@ test('explore cards open on hover without a reflow cascade', () => {
     /matches\(':focus-visible'\)/,
     'keyboard focus is the hover equivalent, a mouse click must not double-fire'
   );
-  /* An open card is a plain link again, so a second click can enter the page. */
-  assert.match(
-    js,
-    /if \(isOpen\(\)\) return;\n\s*event\.preventDefault\(\);/,
-    'an open card must let the header navigate'
-  );
+  /* Every explore item opens in a new tab on click, while hover / keyboard
+     focus still only previews the card. The head is a native target="_blank"
+     anchor; the rest of the card calls window.open with the same target. */
+  assert.match(js, /window\.open\(head\.href, '_blank', 'noopener,noreferrer'\)/);
+  assert.match(js, /event\.target\.closest\('a'\)/, 'nested links keep native behaviour');
+  assert.doesNotMatch(js, /head\.addEventListener\('click'/, 'the head click must stay native');
 });
 
 test('every page applies a stored theme before first paint', () => {
   const snippets = new Set();
 
   for (const page of pages) {
-    if (isRedirectStub(page)) continue;
     const source = read(page);
     const match = source.match(/<script data-theme-bootstrap>([\s\S]*?)<\/script>/);
     assert.ok(match, `${page}: missing the inline theme bootstrap`);
@@ -1016,6 +1859,23 @@ test('the theme toggle flips the visible theme in one click', () => {
   );
 });
 
+test('the theme toggle stays frameless on hover', () => {
+  const css = read('assets/css/style.css');
+
+  /* The header control is a bare glyph: hovering may tint the background but
+     must not draw a rectangular border around it. */
+  assert.match(
+    css,
+    /\.theme-toggle:hover \{[^}]*border-color: transparent;/,
+    'the theme toggle must not show a border on hover'
+  );
+  assert.doesNotMatch(
+    css,
+    /\.theme-toggle[^{]*\{[^}]*border-color: var\(--border/,
+    'the theme toggle must keep its border transparent'
+  );
+});
+
 test('every indexable page carries the full share metadata', () => {
   const required = [
     ['property', 'og:type'],
@@ -1035,7 +1895,6 @@ test('every indexable page carries the full share metadata', () => {
   ];
 
   for (const page of indexable) {
-    if (isRedirectStub(page)) continue;
     const source = read(page);
 
     for (const [attribute, value] of required) {
@@ -1112,16 +1971,12 @@ test('every page with content is listed in the sitemap', () => {
     listed.has(page) || (page.endsWith('/index.html') && listed.has(page.slice(0, -'index.html'.length)));
 
   for (const page of indexable) {
-    /* Redirect stubs are `noindex` by design: they exist for old links, and
-       listing them would compete with the pages they point at. */
-    if (isRedirectStub(page)) continue;
     assert.ok(isListed(page), `${page} is missing from sitemap.xml`);
   }
 });
 
 test('share metadata points at real images', () => {
   for (const page of pages) {
-    if (isRedirectStub(page)) continue;
     const source = read(page);
     if (page === '404.html') continue;
 
@@ -1156,7 +2011,6 @@ test('web manifest is valid and its icons exist', () => {
 
 test('head metadata links a manifest and structured data', () => {
   for (const page of pages) {
-    if (isRedirectStub(page)) continue;
     const source = read(page);
     assert.match(source, /<link rel="manifest" href="[^"]*site\.webmanifest"/, page);
     assert.match(source, /<link rel="apple-touch-icon" href="[^"]*apple-touch-icon\.png"/, page);
@@ -1168,7 +2022,13 @@ test('head metadata links a manifest and structured data', () => {
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/
     )[1];
     const data = JSON.parse(json);
-    assert.ok(data['@type'] === 'Person' || data['@type'] === 'BlogPosting', page);
+    if (['writing.html', 'explore.html', 'projects.html'].includes(page)) {
+      assert.equal(data['@type'], 'CollectionPage', `${page}: archive pages list a collection`);
+      assert.equal(data.mainEntity['@type'], 'ItemList', `${page}: archive needs an item list`);
+      assert.equal(data.mainEntity.numberOfItems, data.mainEntity.itemListElement.length);
+    } else {
+      assert.ok(data['@type'] === 'Person' || data['@type'] === 'BlogPosting', page);
+    }
   }
 });
 
@@ -1352,20 +2212,42 @@ test('article front matter and feed agree', () => {
   }
 });
 
-test('sitemap lastmod follows article and explore metadata', () => {
+test('sitemap lastmod follows article, explore and archive metadata', () => {
   const { listArticles, listExplore } = require(join(root, 'scripts/lib/articles.cjs'));
+  const articleList = listArticles();
+  const exploreList = listExplore();
+  const snapshot = JSON.parse(read('assets/data/repos.json'));
+  const latest = (items) =>
+    items
+      .map((item) => item.updated)
+      .sort()
+      .at(-1);
   /* Keyed by the generated page, which is what the sitemap lists. */
   const articles = new Map(
-    [...listArticles(), ...listExplore()].map((article) => [
+    [...articleList, ...exploreList].map((article) => [
       article.file.replace(/(?:正文\.md|page\.html)$/, 'index.html'),
       article,
     ])
   );
+  const archives = new Map([
+    ['writing.html', latest(articleList)],
+    ['explore.html', latest(exploreList)],
+    ['projects.html', snapshot.fetched],
+  ]);
   const sitemap = read('sitemap.xml');
   const entries = [
     ...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g),
   ];
   assert.ok(entries.length >= 1, 'sitemap entries must declare lastmod');
+
+  for (const [loc, archiveLastmod] of archives) {
+    assert.ok(
+      entries.some(
+        ([, rawLocation, lastmod]) => rawLocation.endsWith(`/${loc}`) && lastmod === archiveLastmod
+      ),
+      `${loc}: archive entry must carry its latest metadata date`
+    );
+  }
 
   for (const [, rawLocation, lastmod] of entries) {
     assert.match(lastmod, /^\d{4}-\d{2}-\d{2}$/, `${rawLocation}: malformed lastmod ${lastmod}`);
@@ -1374,6 +2256,10 @@ test('sitemap lastmod follows article and explore metadata', () => {
       url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
     if (file.endsWith('/')) file += 'index.html';
     if (file === 'index.html') continue;
+    if (archives.has(file)) {
+      assert.equal(lastmod, archives.get(file), `${rawLocation}: archive lastmod drifted`);
+      continue;
+    }
     const article = articles.get(file);
     assert.ok(article, `${rawLocation}: sitemap entry has no article metadata`);
     assert.equal(lastmod, article.updated, `${rawLocation}: lastmod drifted from metadata`);
@@ -1381,8 +2267,8 @@ test('sitemap lastmod follows article and explore metadata', () => {
 });
 
 test('content sources are templates, not pages', () => {
-  /* Articles are authored as Markdown with front matter; explore pages are
-     fragments. Neither carries chrome: `sync` wraps them. */
+  /* Articles are authored as Markdown with front matter; explore pages are an
+     authored document body. Neither carries the generated document shell. */
   const article = read('templates/article.md');
   assert.match(article, /^#\s+/m, 'article template should show the heading convention');
   assert.match(article, /^---$/m, 'article template needs front matter');
@@ -1397,26 +2283,37 @@ test('content sources are templates, not pages', () => {
   for (const field of ['title', 'summary', 'date', 'kicker']) {
     assert.match(explore, new RegExp(`^${field}:`, 'm'), `explore template is missing ${field}`);
   }
-  assert.doesNotMatch(explore, /<!doctype html>/i, 'an explore fragment has no doctype');
-  assert.doesNotMatch(explore, /class="site-header"/, 'the shell is generated, not authored');
+  assert.doesNotMatch(explore, /<!doctype html>/i, 'an explore body has no doctype');
+  assert.doesNotMatch(
+    explore,
+    /class="site-header"|class="ui-container site-footer"/,
+    'the explore body defines its own layout, not injected site chrome'
+  );
+  assert.match(explore, /<h1>\{\{title\}\}<\/h1>/, 'explore template owns its heading');
 
-  /* Every generated page carries the shared chrome, and it matches the
-     homepage once hrefs are normalised away. */
+  /* Every generated page keeps the same theme bootstrap. Shared pages also
+     match the homepage chrome; explore detail pages deliberately omit it and
+     keep only the generated head around their authored body. */
   const reference = read('index.html');
   const boot = (source) => {
     const match = source.match(/<script data-theme-bootstrap>([\s\S]*?)<\/script>/);
     assert.ok(match, 'missing inline theme bootstrap');
     return match[1].replace(/\s+/g, ' ').trim();
   };
-  const { listArticles, listExplore } = require(join(root, 'scripts/lib/articles.cjs'));
-  const generated = [
-    ...listArticles().map((item) => item.file.replace(/正文\.md$/, 'index.html')),
-    ...listExplore().map((item) => item.file.replace(/page\.html$/, 'index.html')),
-  ];
+  const { listArticles, listExplore: listExploreItems } = require(
+    join(root, 'scripts/lib/articles.cjs')
+  );
+  const articlePages = listArticles().map((item) => item.file.replace(/正文\.md$/, 'index.html'));
+  const explorePages = listExploreItems().map((item) =>
+    item.file.replace(/page\.html$/, 'index.html')
+  );
 
-  for (const page of generated) {
+  for (const page of [...articlePages, ...explorePages]) {
     const source = read(page);
     assert.equal(boot(source), boot(reference), `${page}: theme bootstrap drifted`);
+  }
+  for (const page of articlePages) {
+    const source = read(page);
     for (const [tag, className] of [
       ['header', 'site-header'],
       ['footer', 'ui-container site-footer'],
@@ -1427,6 +2324,16 @@ test('content sources are templates, not pages', () => {
         `${page}: <${tag}> drifted from the shared layout`
       );
     }
+  }
+  for (const page of explorePages) {
+    const source = read(page);
+    assert.doesNotMatch(
+      source,
+      /class="site-header"|class="ui-container site-footer"/,
+      `${page}: explore pages must not carry shared site chrome`
+    );
+    assert.match(source, /<main id="content"/, `${page}: explore body structure is missing`);
+    assert.match(source, /<h1>/, `${page}: explore source should own its heading`);
   }
 });
 
@@ -1479,7 +2386,13 @@ test('rendered article pages match their Markdown', () => {
 
     const headingIds = [...body[1].matchAll(/<h2 id="([^"]+)"/g)].map((match) => match[1]);
     const tocIds = [...page.matchAll(/<a href="#(h-[^"]+)">/g)].map((match) => match[1]);
-    assert.deepEqual(tocIds, headingIds, `${article.title}: TOC must follow the headings`);
+    /* A short page has no TOC; once there are enough headings, it must list
+       every one in order. */
+    assert.deepEqual(
+      tocIds,
+      headingIds.length >= 3 ? headingIds : [],
+      `${article.title}: TOC must follow the headings`
+    );
 
     /* No Markdown syntax leaked into the output. */
     assert.doesNotMatch(body[1], /\*\*[^*]+\*\*/, `${article.title}: unrendered bold`);
@@ -1490,34 +2403,6 @@ test('rendered article pages match their Markdown', () => {
     assert.doesNotMatch(page, /^---$/m, `${article.title}: front matter leaked into the page`);
     assert.ok(body[1].trim().length > 200, `${article.title}: rendered body is suspiciously short`);
     assert.ok(markdown.includes(article.summary), `${article.title}: summary must come from the source`);
-  }
-});
-
-test('old URLs keep working through redirect stubs', () => {
-  const { listArticles, listExplore, pageHref } = require(join(root, 'scripts/lib/articles.cjs'));
-  const all = [...listArticles(), ...listExplore()];
-  const stubs = pages.filter((page) => isRedirectStub(page));
-  assert.ok(stubs.length >= all.length, 'every moved page needs a stub');
-
-  for (const stub of stubs) {
-    const source = read(stub);
-    assert.match(source, /^<!doctype html>/i, `${stub}: missing doctype`);
-    assert.match(source, /<meta http-equiv="refresh"/, `${stub}: missing meta refresh`);
-    assert.match(source, /rel="canonical"/, `${stub}: missing canonical`);
-    assert.match(source, /name="robots" content="noindex, follow"/, `${stub}: must not be indexed`);
-
-    /* The target has to be a page that exists. */
-    const target = source.match(/http-equiv="refresh" content="0; url=([^"]+)"/)[1];
-    const href = target.replace(/&amp;/g, '&');
-    const file = `${decodeURIComponent(href).replace(/^\//, '')}index.html`;
-    assert.ok(existsSync(join(root, file)), `${stub}: redirect target ${href} does not exist`);
-  }
-
-  /* And the canonical of every stub points at the new location. */
-  for (const item of all) {
-    const expected = item.url.replace(/&/g, '&amp;');
-    const stub = stubs.find((page) => read(page).includes(`<link rel="canonical" href="${expected}"`));
-    assert.ok(stub, `${item.title}: no stub points at ${item.url}`);
   }
 });
 
@@ -1533,15 +2418,31 @@ test('site only talks to its own origins', () => {
 
   for (const file of files) {
     const source = read(file);
-    for (const match of source.matchAll(/https?:\/\/([^/\s"'<>)]+)/g)) {
+    /* Outbound anchors may point to authored external links, but only as a
+       real new-tab link with opener protection. Runtime resources and inline
+       URLs stay limited to the local/known origins. */
+    for (const match of source.matchAll(/<a\b[^>]*\bhref="(https?:\/\/[^"]+)"[^>]*>/g)) {
+      const tag = match[0];
+      assert.match(tag, /\btarget="_blank"/, `${file}: external links must open in a new tab`);
+      const rel = tag.match(/\brel="([^"]*)"/);
+      assert.ok(rel, `${file}: external links need rel`);
+      assert.match(rel[1], /\bnoopener\b/, `${file}: external links need noopener`);
+      assert.match(rel[1], /\bnoreferrer\b/, `${file}: external links need noreferrer`);
+    }
+
+    const withoutAnchors = source.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, '');
+    for (const match of withoutAnchors.matchAll(/https?:\/\/([^/\s"'<>)]+)/g)) {
       const host = match[1].toLowerCase();
       assert.ok(
         allowed.has(host),
         `${file}: unexpected external origin ${host} (no third-party runtime requests)`
       );
     }
-    /* These files ship to the browser: no third-party <script>, <img> or fetch targets. */
-    for (const match of source.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)) {
+    /* These files ship to the browser: no third-party <script>, <img>, <link>
+       or iframe targets. */
+    for (const match of source.matchAll(
+      /<(?:script|img|iframe|link)\b[^>]*\b(?:src|href)="(https?:\/\/[^"]+)"/g
+    )) {
       const host = new URL(match[1]).host.toLowerCase();
       assert.ok(
         host === 'ziangdotz.github.io' || host === 'github.com',
@@ -1549,4 +2450,139 @@ test('site only talks to its own origins', () => {
       );
     }
   }
+});
+
+test('documentation links, metadata and governance files stay consistent', () => {
+  const markdown = ['README.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md', 'CHANGELOG.md'];
+  const collect = (directory) => {
+    for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
+      const path = `${directory}/${entry.name}`;
+      if (entry.isDirectory()) collect(path);
+      else if (entry.name.endsWith('.md')) markdown.push(path);
+    }
+  };
+  collect('docs');
+
+  const pkg = JSON.parse(read('package.json'));
+  const anchorFor = (text, seen) => {
+    const base = text
+      .trim()
+      .toLowerCase()
+      .replace(/[`*_~]/g, '')
+      .replace(/[^\p{L}\p{N}\s-]/gu, '')
+      .replace(/\s+/g, '-');
+    const count = seen.get(base) || 0;
+    seen.set(base, count + 1);
+    return count ? `${base}-${count}` : base;
+  };
+  const anchorsOf = (file) => {
+    const seen = new Map();
+    const anchors = new Set();
+    const source = read(file).replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, '');
+    for (const line of source.split('\n')) {
+      const heading = line.match(/^#{1,6}\s+(.+?)\s*$/);
+      if (heading) anchors.add(anchorFor(heading[1], seen));
+    }
+    return anchors;
+  };
+  const anchorCache = new Map();
+  const anchorsFor = (file) => {
+    if (!anchorCache.has(file)) anchorCache.set(file, anchorsOf(file));
+    return anchorCache.get(file);
+  };
+
+  for (const file of markdown) {
+    const source = read(file);
+    assert.doesNotMatch(source, /[ \t]+$/m, `${file}: trailing whitespace fails git diff --check`);
+
+    const unfenced = source.replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, '');
+    const h1Count = unfenced.split('\n').filter((line) => /^# /.test(line)).length;
+    assert.equal(h1Count, 1, `${file}: needs exactly one H1`);
+
+    const prose = unfenced.replace(/`[^`\n]*`/g, '');
+    for (const match of prose.matchAll(/\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+      const target = match[1];
+      if (/^(?:https?:|mailto:)/.test(target)) continue;
+      const hashIndex = target.indexOf('#');
+      const pathOnly = hashIndex === -1 ? target : target.slice(0, hashIndex);
+      const fragment = hashIndex === -1 ? '' : decodeURIComponent(target.slice(hashIndex + 1));
+      let resolvedFile = file;
+      if (pathOnly) {
+        const resolved = resolve(root, dirname(file), decodeURIComponent(pathOnly));
+        assert.ok(existsSync(resolved), `${file}: broken documentation link ${target}`);
+        resolvedFile = relative(root, resolved).replace(/\\/g, '/');
+      }
+      if (fragment && resolvedFile.endsWith('.md')) {
+        assert.ok(
+          anchorsFor(resolvedFile).has(fragment),
+          `${file}: broken documentation anchor ${target}`
+        );
+      }
+    }
+
+    for (const match of source.matchAll(/\bnpm run ([a-z0-9:-]+)/g)) {
+      assert.ok(
+        Object.prototype.hasOwnProperty.call(pkg.scripts, match[1]),
+        `${file}: references missing npm script ${match[1]}`
+      );
+    }
+  }
+
+  const formal = markdown.filter(
+    (file) =>
+      file.startsWith('docs/') &&
+      (!file.startsWith('docs/decisions/') || file === 'docs/decisions/README.md')
+  );
+  for (const file of formal) {
+    const source = read(file);
+    const header = source.split(/\n## /)[0];
+    assert.match(
+      header,
+      /^> 文档类型：.+ · 读者：.+ · 状态：(?:生效中|草案|已废弃)\s*$/m,
+      `${file}: missing document type, audience or status metadata`
+    );
+    assert.match(header, /^> 事实来源：.+$/m, `${file}: missing source-of-truth metadata`);
+    if (source.split('\n').length > 200) {
+      assert.match(source, /^## 目录\s*$/m, `${file}: long documents need a TOC`);
+    }
+  }
+
+  for (const file of markdown.filter((entry) => /^docs\/decisions\/\d{4}-.+\.md$/.test(entry))) {
+    const source = read(file);
+    assert.match(
+      source,
+      /^- 状态：(?:提议中|已采纳|已取代|已废弃)(?:（[^）]*）)?\s*$/m,
+      `${file}: ADR needs a valid status`
+    );
+    assert.match(source, /^- 日期：\d{4}-\d{2}-\d{2}\s*$/m, `${file}: ADR needs a date`);
+  }
+
+  const docsIndex = read('docs/README.md');
+  for (const file of formal) {
+    if (file === 'docs/README.md') continue;
+    const relative = file.slice('docs/'.length);
+    assert.ok(docsIndex.includes(`](${relative})`), `${file}: missing from docs/README.md map`);
+  }
+
+  for (const file of [
+    'CONTRIBUTING.md',
+    'CODE_OF_CONDUCT.md',
+    'SECURITY.md',
+    'CHANGELOG.md',
+    '.github/CODEOWNERS',
+    '.github/dependabot.yml',
+    '.github/pull_request_template.md',
+    '.github/ISSUE_TEMPLATE/bug_report.yml',
+    '.github/ISSUE_TEMPLATE/feature_request.yml',
+    '.github/ISSUE_TEMPLATE/config.yml',
+  ]) {
+    assert.ok(existsSync(join(root, file)), `missing repository governance file ${file}`);
+  }
+  assert.equal(pkg.private, true, 'package.json stays private');
+  assert.equal(pkg.license, 'UNLICENSED', 'unlicensed repository must declare UNLICENSED');
+  assert.match(
+    read('CHANGELOG.md'),
+    /^## \[Unreleased\]\s*$/m,
+    'CHANGELOG.md must keep an Unreleased section for pending changes'
+  );
 });

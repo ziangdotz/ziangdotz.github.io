@@ -3,12 +3,11 @@
  *
  * Content lives under `pages/`, one directory per item, named after the item's
  * title. That keeps a page and everything it owns together — its images, its
- * styles, its source — instead of spreading them across `writing/`, `explore/`
- * and `assets/`.
+ * styles, its source — instead of spreading them across the repository.
  *
  *   pages/
  *     notes&writing/
- *       为什么这个站点没有构建步骤/
+ *       一套能撑住深浅色的设计变量/
  *         正文.md              ← the article body, in Markdown
  *         img/cover.svg        ← cover and inline illustrations
  *         index.html           ← generated: the rendered article
@@ -46,7 +45,7 @@ const OG_IMAGE_ALT = 'ziangdotz 个人主页预览图';
  * index.html outside the generated regions; item dates come from their own
  * metadata blocks, so sitemap/feed dates never drift.
  */
-const SITE_UPDATED = '2026-12-16';
+const SITE_UPDATED = '2026-12-21';
 
 /* The two content collections, and the directory each one lives in. */
 const PAGES_DIR = 'pages';
@@ -98,7 +97,67 @@ function pageHref(collection, directory) {
   return `/${PAGES_DIR}/${urlSegment(COLLECTIONS[collection])}/${urlSegment(directory)}/`;
 }
 
-/* -------------------------------------------------------------- metadata */
+/* --------------------------------------------------------------- metadata */
+
+/** Trim, drop blanks, and de-duplicate labels without changing their order. */
+function normalizeFacets(values) {
+  const seen = new Set();
+  const facets = [];
+  for (const value of values || []) {
+    const label = String(value || '').trim();
+    if (!label) continue;
+    const key = label.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    facets.push(label);
+  }
+  return facets;
+}
+
+/** Lowercased, whitespace-collapsed text used by the archive search index. */
+function normalizeSearch(values) {
+  return values
+    .flatMap((value) => (Array.isArray(value) ? value : [value]))
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function splitList(value) {
+  return String(value || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Optional outbound link for an explore item.
+ *
+ * Empty means the card opens the local generated page. A non-empty value must
+ * be an absolute http(s) URL; anything else (relative paths, javascript:) is
+ * rejected at sync time so a typo cannot ship a broken or unsafe target.
+ */
+function normalizeExternalLink(value, file) {
+  const link = String(value || '').trim();
+  if (!link) return '';
+  let url;
+  try {
+    url = new URL(link);
+  } catch {
+    throw new Error(`${file}: "link" must be an absolute http(s) URL (got "${link}")`);
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error(`${file}: "link" must use http or https (got "${link}")`);
+  }
+  return link;
+}
+
+/** Where an explore card should navigate: external link if configured, else local page. */
+function exploreHref(item) {
+  return item.externalLink || item.href;
+}
 
 /**
  * Parse the front matter of a `正文.md` file.
@@ -184,10 +243,15 @@ function parseArticle(directory, file) {
     );
   }
 
-  const tags = (fields.tags || '')
-    .split(',')
-    .map((tag) => tag.trim())
-    .filter(Boolean);
+  const tags = splitList(fields.tags);
+  const facets = normalizeFacets([fields.category, ...tags]);
+  const search = normalizeSearch([
+    directory,
+    fields.summary,
+    fields.category,
+    tags,
+    fields.kicker,
+  ]);
 
   /* Rendered once here: the same HTML feeds the page and the heading scan. */
   const ids = new Set();
@@ -206,6 +270,8 @@ function parseArticle(directory, file) {
     updated,
     category: fields.category,
     tags,
+    facets,
+    search,
     minutes: fields.minutes,
     kicker: fields.kicker,
     cover,
@@ -235,8 +301,7 @@ function listArticles() {
 
 /* --------------------------------------------------------------- explore */
 
-function parseExplore(directory, file) {
-  const source = read(file);
+function parseExploreSource(directory, file, source) {
   const { fields, body } = parseFrontMatter(source, file);
   requireFields(fields, ['title', 'summary', 'date', 'kicker'], file);
   const updated = checkDates(fields, file);
@@ -247,6 +312,18 @@ function parseExplore(directory, file) {
     );
   }
 
+  const externalLink = normalizeExternalLink(fields.link, file);
+  const tags = splitList(fields.tags);
+  const tag = fields.tag || tags[0] || '';
+  const facets = normalizeFacets([tag, ...tags]);
+  const search = normalizeSearch([
+    directory,
+    fields.summary,
+    tag,
+    tags,
+    fields.kicker,
+  ]);
+
   return {
     collection: 'explore',
     directory,
@@ -254,16 +331,24 @@ function parseExplore(directory, file) {
     slug: directory,
     url: pageUrl('explore', directory),
     href: pageHref('explore', directory),
+    externalLink,
     title: directory,
     summary: fields.summary,
     date: fields.date,
     updated,
     kicker: fields.kicker,
-    tag: fields.tag || '',
+    tag,
+    tags,
+    facets,
+    search,
     /* The page's own markup, with its front matter stripped. */
     pageHtml: body,
     headingIds: [...body.matchAll(/<h2\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1]),
   };
+}
+
+function parseExplore(directory, file) {
+  return parseExploreSource(directory, file, read(file));
 }
 
 function listExplore() {
@@ -335,8 +420,13 @@ module.exports = {
   urlSegment,
   pageUrl,
   pageHref,
+  normalizeFacets,
+  normalizeSearch,
+  normalizeExternalLink,
+  exploreHref,
   listArticles,
   listExplore,
+  parseExploreSource,
   dottedDate,
   monthLabel,
   chineseMonth,

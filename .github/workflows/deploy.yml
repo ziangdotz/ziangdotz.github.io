@@ -8,10 +8,17 @@ name: Deploy
 #
 # This is what makes "write a .md, push, done" work. The rendered pages are
 # build output, not source: they are gitignored and produced on every deploy.
+#
+# Scheduled runs (every 6 hours) refresh the GitHub contribution and repository
+# snapshots in the runner before building and deploy the fresh data directly.
+# Nothing is committed back: the committed `assets/data/*.json` stay the
+# offline fallback, and a failed fetch leaves them untouched and still deploys.
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -34,6 +41,36 @@ jobs:
         with:
           node-version: 22
 
+      # Scheduled runs fetch fresh contribution data. A failure here (network,
+      # proxy or GitHub markup change) is not fatal: `contributions.cjs` only
+      # writes after a validated parse, so the committed snapshot stays intact
+      # and `sync`/`build` fall back to it with a visible warning.
+      - name: Refresh contributions (scheduled)
+        if: github.event_name == 'schedule'
+        shell: bash
+        run: |
+          if ! npm run contributions; then
+            echo "::warning title=Contributions refresh failed::Falling back to the committed assets/data/contributions.json snapshot."
+          fi
+
+      # Repository snapshots feed the project cards' latest commit ids. A failed
+      # fetch keeps the committed snapshot (and `repos.cjs` preserves the last
+      # known commit id for each repository).
+      - name: Refresh repositories (scheduled)
+        if: github.event_name == 'schedule'
+        shell: bash
+        run: |
+          if ! npm run repos; then
+            echo "::warning title=Repositories refresh failed::Falling back to the committed assets/data/repos.json snapshot."
+          fi
+
+      # Render the refreshed snapshot into index.html before build. This only
+      # touches the runner's working tree: the deploy publishes the result, and
+      # no content normalization, addition or deletion is committed back.
+      - name: Sync content (scheduled)
+        if: github.event_name == 'schedule'
+        run: npm run sync
+
       # No `npm install`: there are no dependencies. The generator is plain
       # Node, and `npm test` runs on `node:test`.
       - name: Build
@@ -42,6 +79,10 @@ jobs:
       # Fail the deploy on a broken page rather than publishing it.
       - name: Test
         run: npm test
+
+      # Re-render and compare to catch non-deterministic or stale generated output.
+      - name: Verify generated content
+        run: npm run check:sync
 
       - uses: actions/configure-pages@v5
 

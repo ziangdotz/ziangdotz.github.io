@@ -6,116 +6,38 @@
  *   HTTPS_PROXY=http://127.0.0.1:7890 node scripts/contributions.cjs
  *   node scripts/contributions.cjs --file dump.html    # parse a saved page
  *
+ * Without HTTPS_PROXY/ALL_PROXY the shared HTTP client falls back to the
+ * operating system's manual proxy settings, so the local refresh button works
+ * for machines that reach GitHub only through a system-wide proxy.
+ *
  * The site never calls GitHub at runtime: this script writes the committed
  * snapshot `assets/data/contributions.json`, and `scripts/sync.cjs` renders
  * the hero card from it during `npm run build`. Generated HTML is build output
- * and is not committed; CI stays offline.
+ * and is not committed. The scheduled deploy workflow runs this before build
+ * to publish fresh data; nothing is committed back, and push/PR CI stays
+ * offline. On failure the existing snapshot is left untouched, so the deploy
+ * falls back to it instead of publishing an empty graph.
  *
  * GitHub's calendar markup is scraped, so a layout change on their side shows
  * up as a loud parse failure here instead of a silently empty graph.
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const http = require('node:http');
-const https = require('node:https');
-const tls = require('node:tls');
+const { get: getText } = require('./lib/http.cjs');
 
 const USER = 'ziangdotz';
 const SOURCE = `https://github.com/users/${USER}/contributions`;
 const OUTPUT = 'assets/data/contributions.json';
 const root = path.join(__dirname, '..');
 
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
-
 const argv = process.argv.slice(2);
 const fileFlag = argv.indexOf('--file');
 const localFile = fileFlag === -1 ? null : argv[fileFlag + 1];
 
-/** Hands an already-negotiated TLS tunnel socket to https.request. */
-class TunnelAgent extends https.Agent {
-  constructor(socket) {
-    super({ keepAlive: false });
-    this.tunnel = socket;
-  }
-
-  createConnection() {
-    return this.tunnel;
-  }
-}
-
-/** Minimal GET with optional HTTP CONNECT tunnelling for a local proxy. */
-function get(url, redirects = 0) {
-  if (redirects > 3) return Promise.reject(new Error('too many redirects'));
-
-  const target = new URL(url);
-  const headers = {
-    'User-Agent': UA,
-    Accept: 'text/html,application/xhtml+xml',
-    'Accept-Language': 'en-US,en;q=0.9',
-  };
-
-  return new Promise((resolve, reject) => {
-    const collect = (response) => {
-      if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
-        response.resume();
-        get(new URL(response.headers.location, target).href, redirects + 1).then(resolve, reject);
-        return;
-      }
-      if (response.statusCode !== 200) {
-        response.resume();
-        reject(new Error(`${target.host} responded ${response.statusCode}`));
-        return;
-      }
-      const chunks = [];
-      response.setEncoding('utf8');
-      response.on('data', (chunk) => chunks.push(chunk));
-      response.on('end', () => resolve(chunks.join('')));
-      response.on('error', reject);
-    };
-
-    const request = (options) => {
-      const req = https.request({ ...options, headers, method: 'GET' }, collect);
-      req.on('timeout', () => req.destroy(new Error('request timed out')));
-      req.on('error', reject);
-      req.end();
-    };
-
-    const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
-    if (!proxy) {
-      request({ host: target.hostname, path: `${target.pathname}${target.search}`, timeout: 30000 });
-      return;
-    }
-
-    const proxyUrl = new URL(proxy);
-    const connect = http.request({
-      host: proxyUrl.hostname,
-      port: proxyUrl.port || 80,
-      method: 'CONNECT',
-      path: `${target.hostname}:${target.port || 443}`,
-      headers: { Host: `${target.hostname}:${target.port || 443}` },
-      timeout: 20000,
-    });
-    connect.on('connect', (response, socket) => {
-      if (response.statusCode !== 200) {
-        socket.destroy();
-        reject(new Error(`proxy CONNECT responded ${response.statusCode}`));
-        return;
-      }
-      const secure = tls.connect({ socket, servername: target.hostname });
-      secure.once('error', reject);
-      secure.once('secureConnect', () => {
-        request({
-          host: target.hostname,
-          path: `${target.pathname}${target.search}`,
-          agent: new TunnelAgent(secure),
-          timeout: 30000,
-        });
-      });
-    });
-    connect.on('timeout', () => connect.destroy(new Error('proxy connection timed out')));
-    connect.on('error', reject);
-    connect.end();
+/** HTML fetch through the shared client (proxy-aware, dependency-free). */
+function get(url) {
+  return getText(url, {
+    headers: { Accept: 'text/html,application/xhtml+xml' },
   });
 }
 
@@ -126,6 +48,18 @@ function decode(text) {
     .replaceAll('&gt;', '>')
     .replaceAll('&quot;', '"')
     .replaceAll('&#39;', "'");
+}
+
+/**
+ * Serialize the snapshot deterministically: one day per line, LF endings and a
+ * trailing newline. The `unchanged` comparison and the test that pins the
+ * committed snapshot to this format rely on it being the only writer.
+ */
+function formatSnapshot(data) {
+  const days = data.days.map((day) => `    ${JSON.stringify(day)}`).join(',\n');
+  return `{\n  "source": ${JSON.stringify(data.source)},\n  "fetched": ${JSON.stringify(
+    data.fetched
+  )},\n  "days": [\n${days}\n  ]\n}\n`;
 }
 
 function parse(html, fetched) {
@@ -174,12 +108,16 @@ async function main() {
   const data = parse(html, fetched);
   const target = path.join(root, OUTPUT);
 
+  const json = formatSnapshot(data);
+  const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+  if (current === json) {
+    console.log(
+      `Unchanged ${OUTPUT}: ${data.days.length} days ` +
+        `(${data.days[0][0]} → ${data.days.at(-1)[0]}), fetched ${data.fetched}.`
+    );
+    return;
+  }
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  /* One day per line: diff-friendly and still valid JSON. */
-  const days = data.days.map((day) => `    ${JSON.stringify(day)}`).join(',\n');
-  const json = `{\n  "source": ${JSON.stringify(data.source)},\n  "fetched": ${JSON.stringify(
-    data.fetched
-  )},\n  "days": [\n${days}\n  ]\n}\n`;
   fs.writeFileSync(target, json, 'utf8');
   console.log(
     `Wrote ${OUTPUT}: ${data.days.length} days ` +
@@ -187,11 +125,15 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error(`Could not refresh ${OUTPUT}: ${error.message}`);
-  console.error(
-    'Save https://github.com/users/ziangdotz/contributions as HTML and run ' +
-      '`node scripts/contributions.cjs --file <path>` instead.'
-  );
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(`Could not refresh ${OUTPUT}: ${error.message}`);
+    console.error(
+      'Save https://github.com/users/ziangdotz/contributions as HTML and run ' +
+        '`node scripts/contributions.cjs --file <path>` instead.'
+    );
+    process.exit(1);
+  });
+}
+
+module.exports = { USER, SOURCE, OUTPUT, formatSnapshot, parse };

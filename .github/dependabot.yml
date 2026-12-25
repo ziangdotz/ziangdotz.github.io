@@ -1,0 +1,14 @@
+version: 2
+
+# The site has no npm dependencies. Keep only the GitHub Actions versions that
+# build and deploy it current; group updates so a review sees one PR at a time.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      github-actions:
+        patterns:
+          - '*'

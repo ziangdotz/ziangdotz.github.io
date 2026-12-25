@@ -1,0 +1,54 @@
+---
+title: 空白模板 03
+summary: 探索页空白模板 03：只保留 page.html 骨架，写新探索页时替换正文与 front matter。
+date: 2026-12-01
+updated: 2026-12-01
+kicker: Explore / template
+tag: 模板
+---
+<a class="skip-link" href="#content">跳到主要内容</a>
+<main id="content" class="ui-container page-main" tabindex="-1">
+  <article class="article">
+    <header class="article-header">
+      <p class="ui-kicker" lang="en">Explore / template</p>
+      <h1>空白模板 03</h1>
+      <p class="article-lede">探索页空白模板 03：只保留 page.html 骨架，写新探索页时替换正文与 front matter。</p>
+      <dl class="article-meta">
+        <div><dt>发布</dt><dd>2026.12.01</dd></div>
+        <div><dt>主题</dt><dd>模板</dd></div>
+      </dl>
+    </header>
+
+<!--
+  这是探索页的正文结构。整页由 `npm run sync` 生成到同目录的 `index.html`，
+  不要手改那个文件——下次同步会覆盖它。
+
+  探索详情页在新标签页打开，默认不再套全站 header/footer 模板：
+  生成器只补充 <head>（标题、description、OG/Twitter、JSON-LD、主题引导、
+  全站样式与 site.js），<body> 的结构完全由本文件决定。
+
+  目录结构：
+
+    pages/explore&experiments/<标题>/
+      page.html        ← 你正在读的文件：自定义整页正文结构
+      assets/page.css  ← 可选：这一页专属的样式，自动引入
+      assets/page.js   ← 可选：这一页专属的脚本，自动引入
+      img/             ← 这一页用到的图片
+      index.html       ← 生成产物
+
+  front matter 里的 `title` 必须与目录名一致，`sync` 会校验。
+-->
+
+    <div class="prose">
+      <p>探索页空白模板 03：只保留 page.html 骨架，写新探索页时替换正文与 front matter。</p>
+
+      <h2>一个小节</h2>
+      <p>正文里可以放任何 HTML：列表、表格、SVG、交互容器。</p>
+
+      <ul>
+        <li>第一条</li>
+        <li>第二条</li>
+      </ul>
+    </div>
+</article>
+</main>

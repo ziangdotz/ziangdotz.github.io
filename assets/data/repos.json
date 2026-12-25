@@ -1,11 +1,11 @@
 {
   "source": "https://api.github.com/users/ziangdotz/repos?per_page=100&sort=pushed",
-  "fetched": "2026-12-17",
+  "fetched": "2026-12-24",
   "repos": [
-    {"name":"ziangdotz.github.io","description":"","language":"HTML","topics":[],"stars":0,"forks":0,"archived":false,"fork":false,"homepage":"","license":"","pushed":"2026-12-16","url":"https://github.com/ziangdotz/ziangdotz.github.io","weekly":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,3,0]},
-    {"name":"oh-opencode-magpie-sync","description":"","language":"TypeScript","topics":[],"stars":0,"forks":0,"archived":false,"fork":false,"homepage":"","license":"MIT","pushed":"2026-12-09","url":"https://github.com/ziangdotz/oh-opencode-magpie-sync","weekly":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,0]},
-    {"name":"z_est_python","description":"","language":"Python","topics":[],"stars":0,"forks":0,"archived":false,"fork":false,"homepage":"","license":"","pushed":"2026-11-19","url":"https://github.com/ziangdotz/z_est_python","weekly":[0,0,0,0,0,0,0,0,0,0,0,2,3,0,2,0,0,0,0,0,0,0,1,0,0,0]},
-    {"name":"z_randomtest_go","description":"","language":"Go","topics":[],"stars":0,"forks":0,"archived":false,"fork":false,"homepage":"","license":"","pushed":"2026-11-19","url":"https://github.com/ziangdotz/z_randomtest_go","weekly":[0,0,0,0,0,0,0,0,0,0,1,0,10,0,0,0,1,1,0,0,0,0,2,0,0,0]},
-    {"name":"oh-opencode-llmapi-custom-headers","description":"","language":"TypeScript","topics":[],"stars":0,"forks":0,"archived":true,"fork":false,"homepage":"","license":"MIT","pushed":"2026-12-09","url":"https://github.com/ziangdotz/oh-opencode-llmapi-custom-headers","weekly":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,2,2,0]}
+    {"name":"ziangdotz.github.io","description":"","language":"HTML","topics":[],"stars":0,"forks":0,"archived":false,"fork":false,"homepage":"","license":"","pushed":"2026-12-16","url":"https://github.com/ziangdotz/ziangdotz.github.io","commit":"187732e057ca3cb1a0e1331a5856367e7d43b3b7","weekly":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,3,0,0]},
+    {"name":"oh-opencode-magpie-sync","description":"","language":"TypeScript","topics":[],"stars":0,"forks":0,"archived":false,"fork":false,"homepage":"","license":"MIT","pushed":"2026-12-09","url":"https://github.com/ziangdotz/oh-opencode-magpie-sync","commit":"048b6c4d1cd38e9fcc6e9c6eccf61515874637bc","weekly":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,0,0]},
+    {"name":"z_est_python","description":"","language":"Python","topics":[],"stars":0,"forks":0,"archived":false,"fork":false,"homepage":"","license":"","pushed":"2026-11-19","url":"https://github.com/ziangdotz/z_est_python","commit":"43a532b8eeeeb8c0375473ad8659558d1a7f4156","weekly":[0,0,0,0,0,0,0,0,0,0,2,3,0,2,0,0,0,0,0,0,0,1,0,0,0,0]},
+    {"name":"z_randomtest_go","description":"","language":"Go","topics":[],"stars":0,"forks":0,"archived":false,"fork":false,"homepage":"","license":"","pushed":"2026-11-19","url":"https://github.com/ziangdotz/z_randomtest_go","commit":"1dd4391aacd9cbc60bb98ff966449f45b20f97d7","weekly":[0,0,0,0,0,0,0,0,0,1,0,10,0,0,0,1,1,0,0,0,0,2,0,0,0,0]},
+    {"name":"oh-opencode-llmapi-custom-headers","description":"","language":"TypeScript","topics":[],"stars":0,"forks":0,"archived":true,"fork":false,"homepage":"","license":"MIT","pushed":"2026-12-09","url":"https://github.com/ziangdotz/oh-opencode-llmapi-custom-headers","commit":"65c5f2f79a68a99081e7248be1634355e81bb2cb","weekly":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,2,2,0,0]}
   ]
 }

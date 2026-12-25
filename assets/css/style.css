@@ -324,14 +324,23 @@
     background: var(--surface-2);
     color: var(--ink);
   }
+  /* The theme toggle is a bare glyph in the header: hover only tints the
+     background, without drawing a rectangular frame around the icon. */
+  .theme-toggle:hover {
+    border-color: transparent;
+  }
   .ui-text-link {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--ink);
     font-size: var(--fs-sm);
     font-weight: 500;
+    line-height: var(--lh-label);
     text-decoration: none;
   }
   .ui-text-link:hover {
@@ -439,6 +448,33 @@
     line-height: var(--lh-snug);
   }
 
+  /* Form controls: search and select fields used by archive filters. */
+  .ui-input,
+  .ui-select {
+    width: 100%;
+    min-height: var(--control-height);
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-control);
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease;
+  }
+  .ui-input::placeholder {
+    color: var(--ink-3);
+  }
+  .ui-input:hover,
+  .ui-select:hover {
+    border-color: var(--border-strong);
+  }
+  .ui-select {
+    cursor: pointer;
+  }
+
   /* ---------------------------------------------------------------------------
      Header
      --------------------------------------------------------------------------- */
@@ -466,14 +502,8 @@
   .brand-mark {
     width: 28px;
     height: 28px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-sm);
-    background: var(--ink);
-    color: var(--bg);
-    font-family: var(--font-mono);
-    font-size: var(--fs-sm);
-    font-weight: 600;
+    display: block;
+    flex: 0 0 auto;
   }
   .site-nav {
     align-self: stretch;
@@ -584,9 +614,15 @@
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
     align-items: stretch;
-    gap: clamp(16px, 2.4vw, 32px);
+    /* No column gap: the copy column runs right up to the card, so centering
+       the headline centers it in the hero area minus the card. The row gap
+       only applies once the hero stacks on narrow screens. */
+    column-gap: 0;
+    row-gap: clamp(16px, 2.4vw, 32px);
     /* Margin, not padding: the shared backdrop must stop at the content box. */
     margin-bottom: clamp(32px, 5vw, 56px);
+    /* Centre of the copy area: half of the 1.3fr / (1.3fr + 0.7fr) split. */
+    --hero-veil-center: 32.5% 50%;
     cursor: crosshair;
     transform-origin: 50%;
     transition: transform 300ms ease-out;
@@ -646,7 +682,7 @@
     z-index: 1;
     pointer-events: none;
     background: radial-gradient(
-      62% 50% at 32% 50%,
+      62% 50% at var(--hero-veil-center),
       color-mix(in srgb, var(--bg) 88%, transparent) 0%,
       color-mix(in srgb, var(--bg) 42%, transparent) 58%,
       transparent 100%
@@ -655,7 +691,7 @@
   /* Inside the liquid area the veil must be ink, not page colour. */
   .hero-spotlight__layer .hero-veil {
     background: radial-gradient(
-      62% 50% at 32% 50%,
+      62% 50% at var(--hero-veil-center),
       color-mix(in srgb, var(--ink) 88%, transparent) 0%,
       color-mix(in srgb, var(--ink) 42%, transparent) 58%,
       transparent 100%
@@ -670,19 +706,25 @@
     flex-direction: column;
   }
 
-  /* Both language lines are ordinary left-aligned running text: one natural
-     space between the prefix and the name, no tracking, no column padding. */
+  /* Both language lines are centered in the copy column. The prefix reserves
+     the width of the longer Chinese prefix, so both lines have the same box:
+     centered together, the name starts at the same x in both languages. */
   .hero-line {
     font-size: var(--fs-display);
     font-weight: 600;
     letter-spacing: 0;
     line-height: var(--lh-tight);
-    text-align: left;
+    text-align: center;
     white-space: nowrap;
   }
   .hero-line__prefix,
   .hero-line__name {
     white-space: nowrap;
+  }
+  .hero-line__prefix {
+    display: inline-block;
+    inline-size: 5em;
+    text-align: right;
   }
   .hero-line .accent {
     color: var(--accent);
@@ -738,7 +780,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
     align-items: center;
-    gap: clamp(16px, 2.4vw, 32px);
+    /* Mirrors .hero, including its zero column gap. */
+    column-gap: 0;
   }
   /* Mirrors .hero-spotlight's box so both language lines share one baseline. */
   .hero-spotlight__text {
@@ -746,7 +789,7 @@
     z-index: 1;
     grid-column: 1;
     margin: 0;
-    text-align: left;
+    text-align: center;
   }
   /* Inverted means monochrome: the accent dot would drop under 4.5:1 here. */
   .hero-spotlight__text .accent {
@@ -814,6 +857,7 @@
     font-weight: 400;
   }
   .contrib-graph {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -856,6 +900,28 @@
   .contrib-cell[data-level='4'] {
     background: var(--contrib-4);
   }
+  /* Instant daily tooltip layered above the graph. Positioned by site.js from
+     each cell's data-date / data-count; the generated title stays as no-JS
+     fallback and is removed once this styled tooltip is active. */
+  .contrib-tooltip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 4;
+    transform: translateX(-50%);
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--lh-label);
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: var(--shadow-card);
+  }
   .contrib-legend {
     display: flex;
     align-items: center;
@@ -876,6 +942,49 @@
   .contrib-legend .contrib-cell {
     width: 11px;
     aspect-ratio: 1;
+  }
+  .contrib-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .contrib-refresh__button {
+    width: 28px;
+    height: 28px;
+  }
+  .contrib-refresh__button:disabled {
+    cursor: progress;
+  }
+  .contrib-refresh__button[aria-busy='true'] {
+    color: var(--accent-hover);
+  }
+  .contrib-refresh__button[aria-busy='true'] .ui-icon {
+    animation: contrib-spin 900ms linear infinite;
+  }
+  @keyframes contrib-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  /* The note in the card head doubles as the refresh state: idle date, then
+     `updating…` while the request runs, then `updated YYYY.MM.DD HH:MM:SS`. */
+  .contrib-refresh [data-contrib-updated][data-state='updating'] {
+    color: var(--accent-hover);
+  }
+  .contrib-refresh [data-contrib-updated][data-state='updated'] {
+    color: var(--ink-2);
+  }
+  .contrib-refresh__status {
+    margin-top: 10px;
+    color: var(--ink-3);
+    font-size: var(--fs-2xs);
+    line-height: var(--lh-label);
+  }
+  .contrib-refresh__status:empty {
+    display: none;
+  }
+  .contrib-refresh__status[data-state='error'] {
+    color: var(--accent-hover);
   }
 
   /* ---------------------------------------------------------------------------
@@ -907,11 +1016,24 @@
     font-size: var(--fs-2xl);
     font-weight: 600;
   }
+  .section-aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    min-width: 0;
+  }
   .section-note {
     max-width: 30em;
     color: var(--ink-3);
     font-size: var(--fs-sm);
     text-align: right;
+  }
+  .section-more {
+    min-height: 0;
+    font-size: var(--fs-xs);
+    line-height: var(--lh-label);
+    white-space: nowrap;
   }
 
   /* ---------------------------------------------------------------------------
@@ -960,15 +1082,13 @@
   /* Two cards per row. Inside each card the copy stays on the left and the
      commit panel on the right, so the original reading order survives. The
      panel takes a fixed share so the sparkline has room to breathe. */
-  .project-item__link {
+  .project-item__inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(200px, 42%, 260px);
     align-items: stretch;
     gap: 14px 20px;
     height: 100%;
     padding: 16px 18px;
-    color: inherit;
-    text-decoration: none;
   }
   .project-item__body {
     min-width: 0;
@@ -995,6 +1115,14 @@
     font-size: var(--fs-xs);
     font-variant-numeric: tabular-nums;
   }
+  /* Only the title links to the repository; the description line carries its
+     own commit link, so neither can be nested inside the other. */
+  .project-item__link {
+    display: block;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+  }
   .project-item__link:hover .project-item__title {
     color: var(--accent-hover);
   }
@@ -1014,6 +1142,18 @@
     color: var(--ink-2);
     font-size: var(--fs-sm);
     line-height: var(--lh-relaxed);
+  }
+  .project-commit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    color: var(--accent);
+    text-decoration: none;
+    vertical-align: baseline;
+  }
+  .project-commit:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
   }
   /* Commit panel: an open stat block, no border or fill, so it reads as part
      of the card rather than a nested box. */
@@ -1072,10 +1212,10 @@
   .project-spark__dot {
     fill: var(--accent);
   }
-  .project-item__link:hover .project-spark__line {
+  .project-item:hover .project-spark__line {
     stroke: var(--accent-hover);
   }
-  .project-item__link:hover .project-spark__dot {
+  .project-item:hover .project-spark__dot {
     fill: var(--accent-hover);
   }
   .project-spark__stat {
@@ -1190,10 +1330,10 @@
      into narrow rails. Only `flex` and the title's `font-size` animate, so the row
      never changes height and the transition stays cheap.
 
-     A collapsed card is a spine: tag and title at the top, a tall motif in the
-     middle, a chevron at the foot. The motif stands in for MiMo's product shot —
-     it gives the rail something to look at and makes the row read as a stack of
-     panels rather than six empty boxes.
+     A collapsed card is a spine: tag and title at the top, sparse browser/tool
+     line art filling the remaining body. Expanding gives that space to the
+     body, where the line art is replaced by a large simulated page preview
+     (later a real page capture). Only expanded cards show the footer button.
      --------------------------------------------------------------------------- */
   .explore-accordion {
     display: flex;
@@ -1314,16 +1454,20 @@
     font-size: var(--fs-2xl);
     letter-spacing: -0.02em;
   }
-  /* The rail's motif: a tall drawing that fills whatever height the collapsed
-     card has left. It gives up its space as the body claims it, so the swap is
-     a crossfade rather than a jump. */
+  /* The rail's artwork: one clean window (a website or a desktop tool) that
+     fills the collapsed card beside the copy, like MiMo's rail preview. The
+     SVG is wider-looking than the rail on purpose and preserves its aspect
+     ratio (`xMinYMid slice` in the markup), so the rail shows only the left
+     part of the window and crops the rest: the artwork is never squeezed into
+     the rail. It gives up its space as the body (with the large simulated page
+     preview) claims it on expand. */
   .explore-item__art {
     flex: 1 1 0;
     min-height: 0;
-    margin-top: 14px;
+    margin-top: 12px;
     overflow: hidden;
     color: var(--ink-3);
-    opacity: 0.5;
+    opacity: 0.72;
     transition:
       flex-grow 500ms cubic-bezier(0.23, 1, 0.32, 1),
       margin-top 500ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -1349,7 +1493,7 @@
   }
   /* Collapsed: the head becomes a spine inside the rail. */
   .explore-item:not(.is-active) {
-    padding-inline: 12px;
+    padding-inline: 20px;
     align-items: center;
   }
   .explore-item:not(.is-active) .explore-item__head {
@@ -1358,39 +1502,17 @@
     align-self: stretch;
     align-items: flex-start;
   }
-  /* The chevron says "this opens sideways". It collapses to nothing once the
-     card is open, so the body can use the full height. */
-  .explore-item__cue {
-    flex: 0 0 auto;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 28px;
-    margin-top: 12px;
-    color: var(--ink-3);
-    transition:
-      height 300ms cubic-bezier(0.23, 1, 0.32, 1),
-      margin-top 300ms cubic-bezier(0.23, 1, 0.32, 1),
-      opacity 200ms ease;
-  }
-  .explore-item__cue svg {
-    width: 12px;
-    height: 12px;
-    fill: currentColor;
-    transform: rotate(-90deg);
-  }
-  .explore-item.is-active .explore-item__cue {
-    height: 0;
-    margin-top: 0;
-    opacity: 0;
-    overflow: hidden;
+  /* Stretched to the rail too: the SVG must span the card so `slice` crops its
+     right side and leaves the left part of the window in view. */
+  .explore-item:not(.is-active) .explore-item__art {
+    align-self: stretch;
   }
   .explore-item__body {
     flex: 0 1 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     margin-top: 0;
     overflow: hidden;
     opacity: 0;
@@ -1401,11 +1523,13 @@
       opacity 200ms ease,
       visibility 0s linear 200ms;
   }
-  /* The body and the motif trade the same space: both sit at basis 0 and only
-     their growth flips. */
+  /* The body and the line-art rail trade the same space: both sit at basis 0
+     and only their growth flips. Inside the body, the large simulated page
+     preview (taking the remaining height) appears as the card opens, with no
+     descriptive copy between title and preview. */
   .explore-item.is-active .explore-item__body {
     flex-grow: 1;
-    margin-top: 16px;
+    margin-top: 10px;
     opacity: 1;
     visibility: visible;
     transition:
@@ -1414,27 +1538,45 @@
       opacity 220ms ease 240ms,
       visibility 0s;
   }
-  .explore-item__kicker {
+  .explore-item__preview {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
     color: var(--ink-3);
-    font-family: var(--font-mono);
-    font-size: var(--fs-2xs);
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+    transform-origin: 50% 0;
+    transition:
+      opacity 220ms ease 180ms,
+      transform 360ms cubic-bezier(0.23, 1, 0.32, 1) 160ms,
+      border-color 160ms ease;
   }
-  .explore-item__summary {
-    max-width: var(--measure);
-    color: var(--ink-2);
-    font-size: var(--fs-sm);
-    line-height: var(--lh-relaxed);
+  .explore-item.is-active .explore-item__preview {
+    opacity: 1;
+    transform: none;
   }
-  .explore-item__outline {
-    margin: 0;
-    padding-left: 1.2em;
+  .explore-item:hover .explore-item__preview {
+    border-color: var(--border-strong);
+  }
+  .explore-item__preview svg {
+    width: 100%;
+    height: 100%;
+  }
+  /* Keep the same on-screen line weight across the tall rail, the wide
+     expanded preview and the 160×90 archive cover despite their different
+     viewBox scales. The preview and explore archive covers reuse the same
+     sparse browser/tool line-art family as the homepage rail. */
+  .archive-list--explore .post-item__cover {
     color: var(--ink-3);
-    font-size: var(--fs-sm);
   }
-  .explore-item__outline li + li {
-    margin-top: 4px;
+  .explore-item__art svg *,
+  .explore-item__preview svg *,
+  .archive-list--explore .post-item__cover svg * {
+    vector-effect: non-scaling-stroke;
   }
   .explore-item__foot {
     display: flex;
@@ -1443,11 +1585,224 @@
     flex-wrap: wrap;
     gap: 8px 16px;
     margin-top: auto;
-    padding-top: 12px;
+    padding-top: 8px;
   }
   .explore-item__meta {
     color: var(--ink-3);
     font-size: var(--fs-2xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Archives
+
+     The full list behind each homepage preview. The toolbar is hidden in the
+     source and revealed by site.js, so without JavaScript every card is simply
+     visible and readable. Cards reuse the writing cover and project row
+     language; the explore covers use the same 160×90 `currentColor` frames.
+     --------------------------------------------------------------------------- */
+  .archive-page {
+    width: 100%;
+  }
+  .archive {
+    margin-top: 24px;
+  }
+  .archive-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+  .archive-toolbar__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+  }
+  .archive-search {
+    flex: 1 1 260px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  /* Without language/status selects the search field is the only control in
+     the row; cap it so it does not stretch across the whole panel. */
+  .archive-toolbar__row > .archive-search:only-child {
+    flex: 0 1 560px;
+  }
+  .archive-selects {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .archive-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 132px;
+  }
+  .archive-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: block;
+  }
+  .archive-fieldset legend {
+    padding: 0;
+  }
+  .archive-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .archive-chip {
+    min-height: 28px;
+    cursor: pointer;
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+  .archive-chip:hover {
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+  .archive-chip[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+  }
+  .archive-toolbar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .archive-count {
+    color: var(--ink-3);
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  .archive-reset:disabled {
+    border-color: var(--border);
+    background: var(--surface-2);
+    color: var(--ink-3);
+    cursor: default;
+  }
+  .archive-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 12px;
+    margin-top: 18px;
+    padding: 28px 20px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-relaxed);
+    text-align: center;
+  }
+  .archive-list {
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+  }
+  /* Explore entries are a three-column gallery: the cover leads, the copy
+     follows, and the meta line sticks to the bottom so cards in a row align. */
+  .archive-list--explore {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .archive-list--explore .archive-item__link {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px;
+  }
+  .archive-list--explore .archive-item__body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .archive-list--explore .archive-item__meta {
+    margin-top: auto;
+    padding-top: 14px;
+  }
+  .archive-list--explore .archive-item__link .post-item__cover {
+    order: -1;
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: 16 / 9;
+    align-self: stretch;
+    justify-self: stretch;
+  }
+  .archive .project-grid {
+    margin-top: 18px;
+  }
+  .archive-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease;
+  }
+  .archive-item:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+  }
+  .archive-item:hover .post-item__cover {
+    border-color: var(--border-strong);
+  }
+  .archive-item__link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 20px;
+    padding: 22px 24px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .archive-item__body {
+    min-width: 0;
+    display: block;
+  }
+  .archive-item__title {
+    margin-top: 8px;
+    font-size: var(--fs-lg);
+    font-weight: 600;
+  }
+  .archive-item__excerpt {
+    display: block;
+    max-width: var(--measure);
+    margin-top: 8px;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-relaxed);
+  }
+  .archive-item__meta {
+    display: block;
+    margin-top: 14px;
+    color: var(--ink-3);
+    font-size: var(--fs-xs);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1682,9 +2037,17 @@
      Responsive
      --------------------------------------------------------------------------- */
   @media (max-width: 960px) {
+    /* Explore archive: three columns on desktop, two on tablets. */
+    .archive-list--explore {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .hero,
     .hero-spotlight__inner {
       grid-template-columns: 1fr;
+    }
+    /* Stacked copy spans the full width; the veil follows it to the top block. */
+    .hero {
+      --hero-veil-center: 50% 110px;
     }
     /* The hero stacks copy over card; the layer mirrors that row split so the
        English line stays on top of the Chinese one. */
@@ -1729,8 +2092,7 @@
       animation: none !important;
       transform: none !important;
     }
-    .explore-item__art,
-    .explore-item__cue {
+    .explore-item__art {
       display: none;
     }
     /* In a column the card has no fixed height, so `flex-basis: 0` would
@@ -1745,6 +2107,13 @@
       margin-top: 16px;
       opacity: 1;
       visibility: visible;
+    }
+    .explore-item__preview {
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      aspect-ratio: 640 / 460;
     }
     .section-note {
       max-width: 34em;
@@ -1817,6 +2186,27 @@
     .section-note {
       text-align: left;
     }
+    .section-aside {
+      align-items: flex-start;
+    }
+    .archive-toolbar {
+      padding: 14px 16px;
+    }
+    .archive-toolbar__row {
+      align-items: stretch;
+    }
+    .archive-search {
+      flex-basis: 100%;
+    }
+    .archive-toolbar__row > .archive-search:only-child {
+      flex: 1 1 100%;
+    }
+    .archive-selects {
+      width: 100%;
+    }
+    .archive-field {
+      flex: 1 1 140px;
+    }
     .project-item,
     .notfound-card {
       padding: 20px;
@@ -1824,11 +2214,12 @@
     .project-item {
       padding: 0;
     }
-    .post-item__link {
+    .post-item__link,
+    .archive-item__link {
       padding: 18px 20px;
       gap: 14px;
     }
-    .project-item__link {
+    .project-item__inner {
       padding: 14px 16px;
     }
     .ui-card__head {
@@ -1874,8 +2265,18 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 12px;
     }
+    /* Same stack for the archive rows: body above, banner cover below. */
+    .archive-item__link {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      padding: 18px 20px;
+    }
+    /* Explore archive collapses to a single gallery column. */
+    .archive-list--explore {
+      grid-template-columns: minmax(0, 1fr);
+    }
     /* Same for the project row: a half-width card cannot hold two columns. */
-    .project-item__link {
+    .project-item__inner {
       grid-template-columns: minmax(0, 1fr);
       gap: 12px;
     }
@@ -1894,6 +2295,15 @@
     }
     .post-item__cover[data-cover='4:3'] {
       aspect-ratio: 4 / 3;
+    }
+    /* Archive rows read top-down: keep the copy first and let the cover sit
+       below it instead of pushing titles down as a banner. */
+    .archive-item .post-item__cover {
+      order: 0;
+    }
+    /* The explore gallery is the exception: its cover stays above the copy. */
+    .archive-list--explore .archive-item__link .post-item__cover {
+      order: -1;
     }
   }
 
@@ -1920,9 +2330,15 @@
     }
     .ui-text-link,
     .back-to-top,
-    .footer-brand {
+    .footer-brand,
+    .project-commit,
+    .archive-chip {
       min-height: 44px;
       align-items: center;
+    }
+    .ui-input,
+    .ui-select {
+      min-height: 44px;
     }
   }
 
@@ -1954,6 +2370,11 @@
   @media (forced-colors: active) {
     .ui-card,
     .post-item,
+    .archive-item,
+    .archive-toolbar,
+    .archive-empty,
+    .ui-input,
+    .ui-select,
     .explore-item,
     .ui-button,
     .ui-badge,
@@ -1964,6 +2385,20 @@
       border-color: ButtonText;
       background: ButtonFace;
       color: ButtonText;
+    }
+    .contrib-refresh__button {
+      border-color: CanvasText;
+    }
+    .contrib-tooltip {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+    .contrib-refresh [data-contrib-updated][data-state] {
+      color: CanvasText;
+    }
+    .contrib-refresh__status[data-state='error'] {
+      color: CanvasText;
     }
     .prose code,
     .prose pre {

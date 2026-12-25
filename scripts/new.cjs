@@ -22,6 +22,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { root, COLLECTIONS, PAGES_DIR } = require('./lib/articles.cjs');
+const { escapeHtml } = require('./lib/html.cjs');
 
 const args = {};
 const argv = process.argv.slice(2);
@@ -104,7 +105,21 @@ const frontLines = match[1].split('\n').map((line) => {
   const key = trimmed.slice(0, separator).trim();
   return Object.prototype.hasOwnProperty.call(fields, key) ? `${key}: ${fields[key]}` : line;
 });
-const body = template.slice(match[0].length);
+/* Replace body tokens such as {{title}} in the template with the values the
+   scaffold just chose, so an explore page can own its own <h1> and copy
+   without a second manual pass. Escaped values stay safe in HTML. */
+const fieldTokens = Object.fromEntries(
+  Object.entries(fields).map(([key, value]) => [key, escapeHtml(String(value || ''))])
+);
+fieldTokens.dateText = escapeHtml(String(fields.date || '').replaceAll('-', '.'));
+fieldTokens.updatedText = escapeHtml(
+  String(fields.updated || fields.date || '').replaceAll('-', '.')
+);
+const body = template
+  .slice(match[0].length)
+  .replace(/\{\{(\w+)\}\}/g, (token, key) =>
+    Object.prototype.hasOwnProperty.call(fieldTokens, key) ? fieldTokens[key] : token
+  );
 const output = `---\n${frontLines.join('\n')}\n---\n${body}`;
 
 if (isExplore) {

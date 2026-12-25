@@ -29,6 +29,9 @@ const out = path.join(root, '_site');
 const PUBLISH = [
   'index.html',
   '404.html',
+  'writing.html',
+  'explore.html',
+  'projects.html',
   'feed.xml',
   'sitemap.xml',
   'robots.txt',
@@ -37,8 +40,6 @@ const PUBLISH = [
   '.nojekyll',
   'assets',
   'pages',
-  'writing',
-  'explore',
 ];
 
 function main() {
@@ -95,6 +96,9 @@ function publishable(source) {
   if (name === '正文.md' || name === 'page.html') return false;
   /* Nested helper files a page might keep beside it, but never publish raw. */
   if (name.endsWith('.md')) return false;
+  /* Placeholder dotfiles such as `.gitkeep` keep empty `img/` folders in git;
+     they are not assets. `.nojekyll` is a top-level file copied as-is. */
+  if (name.startsWith('.')) return false;
   return true;
 }
 

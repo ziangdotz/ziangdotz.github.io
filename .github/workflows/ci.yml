@@ -30,3 +30,6 @@ jobs:
       - run: npm run build
 
       - run: npm test
+
+      # Re-render and compare: catches non-deterministic or stale generators.
+      - run: npm run check:sync

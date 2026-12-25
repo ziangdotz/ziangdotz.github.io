@@ -13,6 +13,11 @@
  *
  * Only fields the cards actually use are kept, so the snapshot stays small and
  * a schema change upstream shows up here rather than in the markup.
+ *
+ * Each repository also carries its latest commit SHA (`commit`, full 40 hex),
+ * fetched from the commits endpoint. Cards show the conventional 7-character
+ * short id; a transient fetch failure keeps the previous snapshot's id rather
+ * than blanking the line.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -24,6 +29,7 @@ const OUTPUT = 'assets/data/repos.json';
 const root = path.join(__dirname, '..');
 /* Sparkline window: 26 weeks reads as a trend without crowding the row. */
 const WEEKS = 26;
+const SHA = /^[0-9a-f]{40}$/;
 
 const argv = process.argv.slice(2);
 const fileFlag = argv.indexOf('--file');
@@ -50,7 +56,19 @@ function pick(repo) {
     license: repo.license && repo.license.spdx_id ? repo.license.spdx_id : '',
     pushed: String(repo.pushed_at || '').slice(0, 10),
     url: repo.html_url,
+    commit: '',
   };
+}
+
+/** Pull the latest commit SHA out of a `commits?per_page=1` response. */
+function parseCommit(text) {
+  try {
+    const data = JSON.parse(text);
+    const sha = Array.isArray(data) && data[0] && data[0].sha;
+    return typeof sha === 'string' && SHA.test(sha) ? sha : '';
+  } catch {
+    return '';
+  }
 }
 
 function parse(text) {
@@ -73,6 +91,21 @@ function parse(text) {
 }
 
 async function main() {
+  const target = path.join(root, OUTPUT);
+  /* Keep the previous commit ids so a single failed API call does not erase
+     the line the card was already showing. */
+  const previous = {};
+  try {
+    const old = JSON.parse(fs.readFileSync(target, 'utf8'));
+    for (const repo of old.repos || []) {
+      if (repo && repo.name && typeof repo.commit === 'string' && SHA.test(repo.commit)) {
+        previous[repo.name] = repo.commit;
+      }
+    }
+  } catch {
+    /* No usable snapshot yet; the commits endpoint will fill it in. */
+  }
+
   const text = localFile ? fs.readFileSync(localFile, 'utf8') : await get(SOURCE, {
     headers: { Accept: 'application/vnd.github+json' },
   });
@@ -89,18 +122,43 @@ async function main() {
     }
   }
 
-  const target = path.join(root, OUTPUT);
+  /* Latest commit per repo. Offline parses (`--file`) keep the committed id. */
+  for (const repo of repos) {
+    repo.commit = localFile
+      ? previous[repo.name] || ''
+      : (await latestCommit(repo.name)) || previous[repo.name] || '';
+  }
+
   const json = `{\n  "source": ${JSON.stringify(SOURCE)},\n  "fetched": ${JSON.stringify(
     today()
   )},\n  "repos": [\n${repos.map((repo) => `    ${JSON.stringify(repo)}`).join(',\n')}\n  ]\n}\n`;
 
+  const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+  const withStats = repos.filter((repo) => repo.weekly).length;
+  const withCommits = repos.filter((repo) => repo.commit).length;
+  const summary =
+    `${repos.length} repositories (${withStats} with commit history, ` +
+    `${withCommits} with latest commit): ${repos.map((r) => r.name).join(', ')}.`;
+  if (current === json) {
+    console.log(`Unchanged ${OUTPUT}: ${summary}`);
+    return;
+  }
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, json, 'utf8');
-  const withStats = repos.filter((repo) => repo.weekly).length;
-  console.log(
-    `Wrote ${OUTPUT}: ${repos.length} repositories (${withStats} with commit history): ` +
-      repos.map((r) => r.name).join(', ') + '.'
-  );
+  console.log(`Wrote ${OUTPUT}: ${summary}`);
+}
+
+/** Full SHA of the latest commit on the repository's default branch. */
+async function latestCommit(name) {
+  const url = `https://api.github.com/repos/${USER}/${name}/commits?per_page=1`;
+  try {
+    const { status, body } = await getStatus(url, {
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    return status === 200 ? parseCommit(body) : '';
+  } catch {
+    return '';
+  }
 }
 
 /**
@@ -124,11 +182,15 @@ async function weeklyCommits(name) {
   return null;
 }
 
-main().catch((error) => {
-  console.error(`Could not refresh ${OUTPUT}: ${error.message}`);
-  console.error(
-    'Fetch https://api.github.com/users/ziangdotz/repos?per_page=100 and run ' +
-      '`node scripts/repos.cjs --file <path>` instead.'
-  );
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(`Could not refresh ${OUTPUT}: ${error.message}`);
+    console.error(
+      'Fetch https://api.github.com/users/ziangdotz/repos?per_page=100 and run ' +
+        '`node scripts/repos.cjs --file <path>` instead.'
+    );
+    process.exit(1);
+  });
+}
+
+module.exports = { USER, SOURCE, OUTPUT, parse, parseCommit };

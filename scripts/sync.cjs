@@ -13,8 +13,8 @@
  *   - feed.xml (Atom)
  *   - each article's index.html: `正文.md` rendered to HTML, wrapped in the
  *     shared chrome, with head metadata, JSON-LD, header and TOC
- *   - each explore page's index.html: `page.html` wrapped in the shared chrome
- *   - redirect stubs at the old `writing/` and `explore/` URLs
+ *   - each explore page's index.html: `page.html` emitted as a bare document
+ *     (shared head only; no site header/footer, body structure is authored)
  *
  * Generated files are build output: `scripts/build.cjs` runs this generator and
  * stages the publishable tree in `_site/`, and CI uploads that directory. The
@@ -33,13 +33,14 @@ const {
   read,
   write,
   exists,
-  pageHref,
-  pageUrl,
   listArticles,
   listExplore,
   dottedDate,
   monthLabel,
   chineseMonth,
+  normalizeFacets,
+  normalizeSearch,
+  exploreHref,
   escapeXml,
   escapeHtml,
   headingText,
@@ -53,6 +54,13 @@ const explore = listExplore();
 const contributions = JSON.parse(read('assets/data/contributions.json'));
 const repositories = JSON.parse(read('assets/data/repos.json'));
 const planned = new Map();
+
+/* Homepage previews stay short; every collection has a full archive page. */
+const HOME_LIMITS = {
+  writing: 4,
+  projects: 4,
+  explore: 5,
+};
 
 function plan(file, content) {
   planned.set(file, content);
@@ -131,24 +139,36 @@ function renderContributions(data, indent) {
     `${pad}  <h2 class="ui-card__title" id="aside-title">`,
     `${pad}    <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>GitHub 贡献`,
     `${pad}  </h2>`,
-    `${pad}  <span class="ui-card__note mono" lang="en">updated ${dottedDate(data.fetched)}</span>`,
+    `${pad}  <div class="contrib-refresh">`,
+    `${pad}    <span class="ui-card__note mono" lang="en" data-contrib-updated>updated ${dottedDate(data.fetched)}</span>`,
+    `${pad}    <button`,
+    `${pad}      type="button"`,
+    `${pad}      class="ui-icon-button contrib-refresh__button"`,
+    `${pad}      data-contrib-refresh`,
+    `${pad}      aria-label="刷新 GitHub 贡献"`,
+    `${pad}      title="刷新 GitHub 贡献"`,
+    `${pad}      hidden`,
+    `${pad}    >`,
+    `${pad}      <svg class="ui-icon" aria-hidden="true"><use href="#icon-refresh"></use></svg>`,
+    `${pad}    </button>`,
+    `${pad}  </div>`,
     `${pad}</div>`,
     `${pad}<dl class="contrib-stats">`,
     `${pad}  <div>`,
     `${pad}    <dt>近 ${CONTRIBUTION_WEEKS} 周</dt>`,
-    `${pad}    <dd>${total}<span class="contrib-stats__unit">次</span></dd>`,
+    `${pad}    <dd><span data-contrib-stat="total">${total}</span><span class="contrib-stats__unit">次</span></dd>`,
     `${pad}  </div>`,
     `${pad}  <div>`,
     `${pad}    <dt>活跃天数</dt>`,
-    `${pad}    <dd>${activeDays}<span class="contrib-stats__unit">天</span></dd>`,
+    `${pad}    <dd><span data-contrib-stat="active">${activeDays}</span><span class="contrib-stats__unit">天</span></dd>`,
     `${pad}  </div>`,
     `${pad}  <div>`,
     `${pad}    <dt>最长连续</dt>`,
-    `${pad}    <dd>${longestStreak}<span class="contrib-stats__unit">天</span></dd>`,
+    `${pad}    <dd><span data-contrib-stat="streak">${longestStreak}</span><span class="contrib-stats__unit">天</span></dd>`,
     `${pad}  </div>`,
     `${pad}</dl>`,
     `${pad}<figure class="contrib-graph">`,
-    `${pad}  <div class="contrib-graph__months" aria-hidden="true">`,
+    `${pad}  <div class="contrib-graph__months" aria-hidden="true" data-contrib-months>`,
     ...months.map(
       (month) =>
         `${pad}    <span style="grid-column: span ${month.span}">${MONTH_LABELS[month.month - 1]}</span>`
@@ -157,11 +177,12 @@ function renderContributions(data, indent) {
     `${pad}  <div`,
     `${pad}    class="contrib-graph__grid"`,
     `${pad}    role="img"`,
+    `${pad}    data-contrib-grid`,
     `${pad}    aria-label="最近 ${CONTRIBUTION_WEEKS} 周（${from} 至 ${to}）共 ${total} 次贡献，${activeDays} 个活跃日。"`,
     `${pad}  >`,
     ...days.map(
       (day) =>
-        `${pad}    <span class="contrib-cell" data-level="${day[1]}" title="${contributionTitle(day)}"></span>`
+        `${pad}    <span class="contrib-cell" data-level="${day[1]}" data-date="${day[0]}" data-count="${day[2]}" title="${contributionTitle(day)}"></span>`
     ),
     `${pad}  </div>`,
     `${pad}  <figcaption class="contrib-legend">`,
@@ -185,6 +206,7 @@ function renderContributions(data, indent) {
     `${pad}    >`,
     `${pad}  </figcaption>`,
     `${pad}</figure>`,
+    `${pad}<p class="contrib-refresh__status" role="status" aria-live="polite" data-contrib-status></p>`,
   ].join('\n');
 }
 
@@ -199,14 +221,10 @@ function renderContributions(data, indent) {
  * The article's `cover` field picks 16:9 or 4:3; the SVG viewBox and the CSS
  * aspect-ratio come from the same table, so the drawing never distorts.
  */
-function renderCover(article, pad) {
-  const ratio = COVER_RATIOS[article.cover] || COVER_RATIOS['16:9'];
-  const seed = headingId(article.slug).slice(2);
-  const variant = parseInt(seed.slice(0, 2), 16) % COVER_MOTIFS.length;
-  const motif = COVER_MOTIFS[variant](seed, ratio.width, ratio.height);
-
+function renderCoverFrame(motif, ratioLabel, pad) {
+  const ratio = COVER_RATIOS[ratioLabel] || COVER_RATIOS['16:9'];
   return [
-    `<span class="post-item__cover" data-cover="${article.cover}" aria-hidden="true">`,
+    `<span class="post-item__cover" data-cover="${ratioLabel}" aria-hidden="true">`,
     `  <svg viewBox="${ratio.viewBox}" role="presentation" focusable="false">`,
     ...motif.map((line) => `    ${line}`),
     `  </svg>`,
@@ -214,6 +232,13 @@ function renderCover(article, pad) {
   ]
     .map((line) => `${pad}${line}`)
     .join('\n');
+}
+
+function renderCover(article, pad) {
+  const ratioLabel = COVER_RATIOS[article.cover] ? article.cover : '16:9';
+  const seed = headingId(article.slug).slice(2);
+  const variant = parseInt(seed.slice(0, 2), 16) % COVER_MOTIFS.length;
+  return renderCoverFrame(COVER_MOTIFS[variant](seed, COVER_RATIOS[ratioLabel].width, COVER_RATIOS[ratioLabel].height), ratioLabel, pad);
 }
 
 /* Four deterministic motifs, drawn against whatever box the ratio provides. */
@@ -342,33 +367,61 @@ function renderSparkline(repo) {
  * and push date share the top line, the chips and the action share the bottom
  * line, which is what keeps the row compact instead of padded out.
  */
-function renderProjectCard(repo, index, indent) {
+function projectStatus(repo) {
+  if (repo.archived) return { code: 'archived', label: '已归档' };
+  if (repo.pushed >= RECENT_CUTOFF) return { code: 'active', label: '持续迭代' };
+  return { code: 'paused', label: '暂停维护' };
+}
+
+function projectFacets(repo) {
+  return normalizeFacets(Array.isArray(repo.topics) ? repo.topics : []);
+}
+
+function renderProjectCard(repo, index, indent, options = {}) {
   const pad = indent;
   const number = String(index + 1).padStart(3, '0');
   const name = escapeHtml(repo.name);
   /* Language and licence are both facts about the stack, so they live together. */
   const chips = [repo.language, repo.license, ...repo.topics].filter(Boolean);
   /* Archived wins over the activity heuristic: the repo is frozen on purpose. */
-  const status = repo.archived
-    ? '已归档'
-    : repo.pushed >= RECENT_CUTOFF
-      ? '持续迭代'
-      : '暂停维护';
-  /* No invented prose: when GitHub has no description, state the facts we do
-     have (stack, licence, activity) instead of leaving the row half empty. */
+  const status = projectStatus(repo);
+  const facets = projectFacets(repo);
+  const search = normalizeSearch([
+    repo.name,
+    repo.language,
+    repo.license,
+    ...(Array.isArray(repo.topics) ? repo.topics : []),
+    status.label,
+  ]);
+  const filterAttrs = options.filterable
+    ? [
+        ` data-archive-item`,
+        ` data-language="${escapeXml(String(repo.language || ''))}"`,
+        ` data-status="${status.code}"`,
+        ` data-facets="${escapeXml(JSON.stringify(facets))}"`,
+        ` data-search="${escapeXml(search)}"`,
+      ].join('')
+    : '';
+  /* The description line carries the repository's latest commit id instead of
+     prose. A repo with no commits yet falls back to the facts we do have. */
   const facts = [
     repo.language ? `${repo.language} 项目` : '公开仓库',
     repo.license ? `${repo.license} 许可` : '',
     repo.archived ? '已归档只读' : repo.pushed >= RECENT_CUTOFF ? '近半年有提交' : '近半年无提交',
   ].filter(Boolean);
-  const description = repo.description
-    ? escapeHtml(repo.description)
+  const rawCommit = typeof repo.commit === 'string' ? repo.commit.trim() : '';
+  const commit = /^[0-9a-f]{40}$/.test(rawCommit) ? rawCommit : '';
+  const short = commit.slice(0, 7);
+  const repoUrl = String(repo.url || '').replace(/\/$/, '');
+  const commitUrl = `${repoUrl}/commit/${commit}`;
+  const description = commit
+    ? `最新提交 <a class="project-commit" href="${escapeXml(commitUrl)}" target="_blank" rel="noopener noreferrer"><span class="mono" lang="en">${escapeHtml(short)}</span><span class="visually-hidden">（新窗口打开）</span></a>`
     : escapeHtml(facts.join('，') + '。');
   const spark = renderSparkline(repo);
 
   return [
-    `${pad}<article class="project-item${repo.archived ? ' project-item--archived' : ''}">`,
-    `${pad}  <a class="project-item__link" href="${repo.url}" target="_blank" rel="noopener noreferrer">`,
+    `${pad}<article class="project-item${repo.archived ? ' project-item--archived' : ''}" data-repo="${escapeXml(String(repo.name || ''))}"${filterAttrs}>`,
+    `${pad}  <div class="project-item__inner">`,
     `${pad}    <span class="project-item__body">`,
     `${pad}      <span class="project-item__head">`,
     `${pad}        <span class="project-identity">`,
@@ -381,7 +434,7 @@ function renderProjectCard(repo, index, indent) {
         ]
       : [
           `${pad}          <span class="ui-badge ui-badge--accent">`,
-          `${pad}            <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>${status}`,
+          `${pad}            <span class="ui-dot ui-dot--accent" aria-hidden="true"></span>${status.label}`,
           `${pad}          </span>`,
         ]),
     ...(repo.stars > 0
@@ -389,9 +442,12 @@ function renderProjectCard(repo, index, indent) {
       : []),
     `${pad}        </span>`,
     `${pad}      </span>`,
-    `${pad}      <span class="project-item__title">`,
-    `${pad}        <span class="project-item__title-text title-text">${name}</span>`,
-    `${pad}      </span>`,
+    `${pad}      <a class="project-item__link" href="${escapeXml(String(repo.url || ''))}" target="_blank" rel="noopener noreferrer">`,
+    `${pad}        <span class="project-item__title">`,
+    `${pad}          <span class="project-item__title-text title-text">${name}</span>`,
+    `${pad}        </span>`,
+    `${pad}        <span class="visually-hidden">（新窗口打开）</span>`,
+    `${pad}      </a>`,
     `${pad}      <span class="project-description">${description}</span>`,
     ...(chips.length
       ? [
@@ -416,8 +472,7 @@ function renderProjectCard(repo, index, indent) {
         ]
       : [`${pad}      <span class="project-item__panel-empty">暂无提交记录</span>`]),
     `${pad}    </span>`,
-    `${pad}    <span class="visually-hidden">（新窗口打开）</span>`,
-    `${pad}  </a>`,
+    `${pad}  </div>`,
     `${pad}</article>`,
   ].join('\n');
 }
@@ -426,28 +481,253 @@ function exploreAnchor(item) {
   return `explore-${item.slug}`;
 }
 
+function artRect(x, y, width, height, rx = 0) {
+  return `<rect x="${Math.round(x)}" y="${Math.round(y)}" width="${Math.round(width)}" height="${Math.round(height)}"${rx ? ` rx="${Math.round(rx)}"` : ''} />`;
+}
+
+function artLine(x1, y1, x2, y2, width) {
+  return `<line x1="${Math.round(x1)}" y1="${Math.round(y1)}" x2="${Math.round(x2)}" y2="${Math.round(y2)}"${width ? ` stroke-width="${width}"` : ''} />`;
+}
+
+function artCircle(cx, cy, r) {
+  return `<circle cx="${Math.round(cx)}" cy="${Math.round(cy)}" r="${Math.round(Math.max(1, r))}" />`;
+}
+
+function artPath(d) {
+  return `<path d="${d}" />`;
+}
+
+function artFrame(...items) {
+  return [
+    `<g fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">`,
+    ...items.flat(),
+    `</g>`,
+  ];
+}
+
 /**
- * Decorative art for a collapsed explore rail.
+ * Quiet line art for explore items: exactly two kinds of subject.
  *
- * MiMo's rails hold a tall product shot; we have no images, so each rail gets an
- * inline SVG in the same four-motif family as the article covers. The motif is
- * picked by hashing the slug, so a page always keeps the same drawing, and it is
- * drawn in `currentColor` so the theme change costs nothing. Purely decorative:
- * `aria-hidden`, no request, cannot 404.
+ * Every explore item is either a website or a desktop tool, so the rail draws
+ * only those two scenes and nothing else. Each scene is one window laid out on
+ * a wide `640×460` canvas — frame, chrome bar, columns and large blocks — with
+ * `stroke-width: 0.9` in `currentColor`.
+ *
+ * The canvas is authored wide so the expanded card can use its full width to
+ * show the complete scene. The collapsed rail keeps the original narrow look
+ * by displaying only the left slice of the same canvas via
+ * `preserveAspectRatio="xMinYMid slice"`: everything visible in the rail stays
+ * exactly where it was, and expanding reveals the rest of the window to the
+ * right. The `160×90` archive cover scales the same canvas down, centred.
+ *
+ * Everything is `currentColor` on transparent, decorative (`aria-hidden`).
  */
+const EXPLORE_CANVAS = { width: 640, height: 460 };
+
+const EXPLORE_MOTIFS = [
+  /* Website: browser chrome, navigation row, hero copy, feature card and a
+     wide hero banner. */
+  () =>
+    artFrame(
+      artRect(8, 16, 624, 428, 12),
+      artLine(8, 60, 632, 60),
+      artCircle(26, 38, 4),
+      artCircle(42, 38, 4),
+      artCircle(58, 38, 4),
+      artRect(76, 28, 468, 20, 10),
+      artRect(89, 35, 7, 7, 2),
+      artPath('M90.5 35 V34.4 a2 2 0 0 1 4 0 V35'),
+      artLine(106, 38, 250, 38),
+      artCircle(566, 38, 5),
+      artLine(570, 42, 575, 47),
+      artCircle(596, 38, 11),
+      artCircle(596, 35, 3),
+      artPath('M590 45.5 a6 6 0 0 1 12 0'),
+      artLine(8, 110, 632, 110),
+      artRect(32, 72, 26, 26, 7),
+      artPath('M37 89 L43 80 L47 85 L51 81 L53 89'),
+      artLine(66, 85, 116, 85),
+      artRect(142, 73, 48, 24, 12),
+      artLine(152, 85, 180, 85),
+      artRect(198, 73, 42, 24, 12),
+      artLine(208, 85, 230, 85),
+      artRect(248, 73, 52, 24, 12),
+      artLine(258, 85, 290, 85),
+      artLine(468, 85, 508, 85),
+      artRect(536, 72, 72, 26, 13),
+      artLine(554, 85, 590, 85),
+      artRect(32, 134, 96, 24, 12),
+      artCircle(46, 146, 3),
+      artLine(56, 146, 112, 146),
+      artLine(32, 184, 356, 184, 1.6),
+      artLine(32, 210, 288, 210, 1.6),
+      artLine(32, 238, 336, 238),
+      artLine(32, 256, 264, 256),
+      artRect(32, 278, 112, 32, 8),
+      artLine(48, 294, 100, 294),
+      artLine(110, 294, 124, 294),
+      artLine(119, 290, 124, 294),
+      artLine(119, 298, 124, 294),
+      artRect(158, 278, 110, 32, 8),
+      artCircle(176, 294, 6),
+      artPath('M174.5 291 L180 294 L174.5 297 Z'),
+      artLine(190, 294, 252, 294),
+      artRect(404, 132, 204, 178, 10),
+      artCircle(426, 152, 6),
+      artCircle(426, 152, 2),
+      artLine(440, 152, 508, 152, 1.6),
+      artCircle(572, 152, 2),
+      artCircle(580, 152, 2),
+      artCircle(588, 152, 2),
+      artLine(420, 172, 484, 172),
+      artLine(420, 270, 592, 270),
+      artPath('M424 252 L456 232 L488 242 L522 212 L554 226 L588 204'),
+      artCircle(456, 232, 2),
+      artCircle(522, 212, 2),
+      artCircle(588, 204, 2),
+      artCircle(426, 288, 3),
+      artLine(434, 288, 472, 288),
+      artCircle(486, 288, 3),
+      artLine(494, 288, 528, 288),
+      artCircle(540, 288, 3),
+      artLine(548, 288, 580, 288),
+      artRect(32, 330, 576, 90, 10),
+      artRect(48, 344, 100, 22, 11),
+      artCircle(60, 355, 3),
+      artLine(68, 355, 132, 355),
+      artCircle(566, 362, 12),
+      artPath(
+        'M110 404 L168 356 L204 384 L250 336 L296 388 L338 360 L382 396 L428 344 L476 388 L520 352 L562 388 L592 404'
+      )
+    ),
+
+  /* Desktop tool: document tab, tool rail, a selected vector illustration on
+     the canvas, layer/chart cards and a full inspector panel. */
+  () =>
+    artFrame(
+      artRect(8, 16, 624, 428, 12),
+      artLine(8, 60, 632, 60),
+      artCircle(26, 38, 4),
+      artCircle(42, 38, 4),
+      artCircle(58, 38, 4),
+      artRect(76, 28, 168, 20, 10),
+      artRect(88, 32, 9, 12, 2),
+      artLine(106, 38, 196, 38),
+      artLine(224, 34, 232, 42),
+      artLine(232, 34, 224, 42),
+      artRect(524, 28, 56, 20, 10),
+      artLine(536, 38, 560, 38),
+      artPath('M566 36 L570 40 L574 36'),
+      artCircle(602, 38, 10),
+      artCircle(602, 35, 3),
+      artPath('M597 44 a5 5 0 0 1 10 0'),
+      artLine(64, 60, 64, 444),
+      artRect(24, 74, 24, 24, 6),
+      artPath('M31.5 80 L31.5 92 L35 88.7 L37.7 93.6 L39.9 92.5 L37.2 87.8 L40.9 87 Z'),
+      artLine(30, 118, 42, 118),
+      artLine(30, 126, 42, 126),
+      artLine(32, 114, 32, 130),
+      artLine(40, 114, 40, 130),
+      artPath('M36 148 L42 158 L36 168 L30 158 Z'),
+      artCircle(36, 158, 2),
+      artLine(29, 188, 43, 188),
+      artLine(36, 188, 36, 201),
+      artPath('M36 220 L46 226 L36 232 L26 226 Z'),
+      artPath('M26 232 L36 238 L46 232'),
+      artLine(24, 252, 48, 252),
+      artRect(32, 342, 16, 16, 4),
+      artRect(24, 350, 16, 16, 4),
+      artLine(24, 382, 48, 382),
+      artCircle(36, 407, 9),
+      artCircle(36, 404, 3),
+      artPath('M30 413.5 a6 6 0 0 1 12 0'),
+      artRect(80, 80, 416, 340, 8),
+      artRect(120, 160, 224, 152, 6),
+      artCircle(302, 196, 15),
+      artPath('M136 296 L176 236 L206 268 L242 222 L278 264 L300 242 L328 296'),
+      artRect(116, 156, 8, 8, 2),
+      artRect(340, 156, 8, 8, 2),
+      artRect(116, 308, 8, 8, 2),
+      artRect(340, 308, 8, 8, 2),
+      artLine(232, 146, 232, 160),
+      artCircle(232, 142, 4),
+      artRect(376, 144, 104, 104, 6),
+      artLine(388, 160, 432, 160, 1.6),
+      artCircle(456, 160, 2),
+      artCircle(464, 160, 2),
+      artRect(388, 172, 16, 16, 4),
+      artLine(412, 180, 464, 180),
+      artRect(388, 196, 16, 16, 4),
+      artLine(412, 204, 452, 204),
+      artRect(388, 220, 16, 16, 4),
+      artLine(412, 228, 458, 228),
+      artRect(376, 264, 104, 88, 6),
+      artLine(388, 280, 438, 280, 1.6),
+      artCircle(464, 280, 2),
+      artLine(388, 336, 464, 336),
+      artPath('M388 328 L400 312 L414 320 L430 298 L446 308 L464 292'),
+      artCircle(464, 292, 3),
+      artRect(96, 388, 76, 22, 11),
+      artCircle(108, 399, 3),
+      artLine(116, 399, 132, 399),
+      artLine(140, 399, 160, 399),
+      artLine(520, 60, 520, 444),
+      artLine(536, 88, 588, 88, 1.6),
+      artCircle(598, 88, 2),
+      artCircle(606, 88, 2),
+      artCircle(614, 88, 2),
+      artRect(536, 102, 36, 20, 5),
+      artLine(545, 112, 563, 112),
+      artRect(580, 102, 36, 20, 5),
+      artLine(589, 112, 607, 112),
+      artRect(536, 130, 36, 20, 5),
+      artLine(545, 140, 563, 140),
+      artRect(580, 130, 36, 20, 5),
+      artLine(589, 140, 607, 140),
+      artLine(536, 166, 616, 166),
+      artLine(536, 184, 580, 184, 1.6),
+      artLine(602, 184, 610, 184),
+      artLine(606, 180, 606, 188),
+      artLine(536, 206, 616, 206),
+      artCircle(580, 206, 5),
+      artCircle(580, 206, 2),
+      artCircle(549, 232, 6),
+      artCircle(567, 232, 6),
+      artCircle(567, 232, 2),
+      artCircle(585, 232, 6),
+      artCircle(603, 232, 6),
+      artLine(536, 254, 616, 254),
+      artLine(536, 272, 584, 272, 1.6),
+      artLine(602, 272, 610, 272),
+      artLine(606, 268, 606, 276),
+      artLine(536, 298, 570, 298),
+      artRect(586, 291, 30, 14, 7),
+      artCircle(609, 298, 4),
+      artLine(536, 324, 562, 324),
+      artRect(586, 317, 30, 14, 7),
+      artCircle(593, 324, 4),
+      artLine(536, 350, 574, 350),
+      artRect(586, 343, 30, 14, 7),
+      artCircle(609, 350, 4),
+      artLine(536, 370, 616, 370),
+      artRect(536, 392, 80, 28, 7),
+      artLine(558, 406, 594, 406)
+    ),
+];
+
+
+function exploreMotif(item) {
+  const order = explore.findIndex((entry) => entry.slug === item.slug);
+  const variant = (order === -1 ? 0 : order) % EXPLORE_MOTIFS.length;
+  return EXPLORE_MOTIFS[variant];
+}
+
 function renderExploreArt(item, index, pad) {
-  const seed = headingId(item.slug).slice(2);
-  /* The motif is chosen by position, not by hash: six cards in one row would
-     collide often, and three identical rails side by side read as a bug. The
-     hash still varies the drawing's proportions, so no two rails are the same
-     even when they share a family. */
-  const variant = index % EXPLORE_MOTIFS.length;
-  const w = 60;
-  const h = 200;
+  const { width, height } = EXPLORE_CANVAS;
   return [
     `<span class="explore-item__art" aria-hidden="true">`,
-    `  <svg viewBox="0 0 ${w} ${h}" role="presentation" focusable="false">`,
-    ...EXPLORE_MOTIFS[variant](seed, w, h).map((line) => `    ${line}`),
+    `  <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMid slice" role="presentation" focusable="false">`,
+    ...exploreMotif(item)().map((line) => `    ${line}`),
     `  </svg>`,
     `</span>`,
   ]
@@ -455,92 +735,65 @@ function renderExploreArt(item, index, pad) {
     .join('\n');
 }
 
-const EXPLORE_MOTIFS = [
-  /* Concentric arcs */
-  (seed, w, h) => {
-    const cx = Math.round(w * 0.5);
-    const cy = Math.round(h * 0.32 + (parseInt(seed.slice(2, 4), 16) % Math.round(h * 0.3)));
-    const unit = Math.min(w, h);
-    return [
-      `<g fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.7">`,
-      ...[0.28, 0.42, 0.56, 0.7, 0.84].map(
-        (k) => `  <circle cx="${cx}" cy="${cy}" r="${Math.round(unit * k)}" />`
-      ),
-      `</g>`,
-      `<circle cx="${cx}" cy="${cy}" r="2.5" fill="currentColor" />`,
-    ];
-  },
-  /* Vertical rules */
-  (seed, w, h) => {
-    const gap = 7 + (parseInt(seed.slice(2, 4), 16) % 5);
-    const count = Math.ceil(w / gap) + 1;
-    return [
-      `<g stroke="currentColor" stroke-width="1" opacity="0.6">`,
-      ...Array.from(
-        { length: count },
-        (_, i) => `  <line x1="${i * gap}" y1="0" x2="${i * gap}" y2="${h}" />`
-      ),
-      `</g>`,
-    ];
-  },
-  /* Dot matrix */
-  (seed, w, h) => {
-    /* Keep the dot count roughly constant: the same motif is drawn on a 160×90
-       cover and a 60×200 rail, and a fixed gap would put 150 circles in one rail
-       and 20 in the cover. */
-    const step = Math.max(9, Math.round(Math.sqrt((w * h) / 70)));
-    const dots = [];
-    for (let x = step / 2; x < w; x += step) {
-      for (let y = step / 2; y < h; y += step) {
-        dots.push(`  <circle cx="${x}" cy="${y}" r="1.3" fill="currentColor" opacity="0.6" />`);
-      }
-    }
-    return dots;
-  },
-  /* Diagonal hatch */
-  (seed, w, h) => {
-    const gap = 9 + (parseInt(seed.slice(4, 6), 16) % 5);
-    const count = Math.ceil((w + h) / gap) + 1;
-    return [
-      `<g stroke="currentColor" stroke-width="1" opacity="0.55">`,
-      ...Array.from(
-        { length: count },
-        (_, i) => `  <line x1="${i * gap - h}" y1="${h}" x2="${i * gap}" y2="0" />`
-      ),
-      `</g>`,
-    ];
-  },
-  /* Stacked bars */
-  (seed, w, h) => {
-    const bars = [];
-    const slots = 9;
-    const slot = h / slots;
-    for (let i = 0; i < slots; i += 1) {
-      const barW = Math.round(w * (0.2 + ((parseInt(seed.slice(2 + i, 4 + i), 16) || i * 5) % 55) / 100));
-      bars.push(
-        `  <rect x="0" y="${Math.round(i * slot + slot * 0.22)}" width="${barW}" height="${Math.round(slot * 0.5)}" fill="currentColor" opacity="0.55" />`
-      );
-    }
-    return bars;
-  },
-];
+function renderExploreCover(item, index, pad) {
+  const { width, height } = EXPLORE_CANVAS;
+  const ratio = COVER_RATIOS['16:9'];
+  const scale = Math.min(ratio.width / width, ratio.height / height);
+  const tx = (ratio.width - width * scale) / 2;
+  const ty = (ratio.height - height * scale) / 2;
+  return [
+    `<span class="post-item__cover" data-cover="16:9" aria-hidden="true">`,
+    `  <svg viewBox="${ratio.viewBox}" role="presentation" focusable="false">`,
+    `    <g transform="translate(${Number(tx.toFixed(2))} ${Number(ty.toFixed(2))}) scale(${Number(scale.toFixed(4))})">`,
+    ...exploreMotif(item)().map((line) => `      ${line}`),
+    `    </g>`,
+    `  </svg>`,
+    `</span>`,
+  ]
+    .map((line) => `${pad}${line}`)
+    .join('\n');
+}
 
 /**
- * One card in the explore accordion.
+ * Complete version of the rail's motif, shown when an explore item opens.
  *
- * Modelled on MiMo's product matrix: the cards sit side by side, the active one
- * grows (`flex: 4`) and the others collapse to a narrow rail (`flex: 1`).
+ * The collapsed rail shows the left slice of the `640×460` window; opening the
+ * card uses the full width to reveal the rest of the same drawing to the right
+ * (no re-layout, no letterboxing). `data-explore-preview="mock"` marks the slot
+ * the future capture workflow replaces with real screenshots; the wrapper
+ * remains `aria-hidden` decoration.
+ */
+function renderExplorePreview(item, index, pad) {
+  const { width, height } = EXPLORE_CANVAS;
+  return [
+    `<span class="explore-item__preview" data-explore-preview="mock" aria-hidden="true">`,
+    `  <svg viewBox="0 0 ${width} ${height}" role="presentation" focusable="false">`,
+    ...exploreMotif(item)().map((line) => `    ${line}`),
+    `  </svg>`,
+    `</span>`,
+  ]
+    .map((line) => `${pad}${line}`)
+    .join('\n');
+}
+
+/**
+ * One card in the explore accordion, following MiMo's product matrix:
+ * the cards sit side by side, the active one grows (`flex: 4`) and the other
+ * cards collapse to a narrow rail (`flex: 1`).
  *
- * A collapsed card is a spine — tag, title, a tall motif, and a chevron at the
- * foot. An expanded card swaps the motif for the summary, the outline and the
- * link. The header is a real link to the page, so without JS the card still
- * works; with JS it becomes a disclosure that opens the card in place.
+ * A collapsed card is a spine — tag, title and sparse browser/tool line art;
+ * no chevron sits at the foot. An expanded card swaps that line art for a
+ * large simulated page preview (until the preview workflow replaces the mock),
+ * with only the month/link footer below; no descriptive copy sits in the card.
+ * The header is a real link to the page, so without JS the card still works;
+ * with JS it becomes a disclosure that opens the card in place.
  */
 function renderExploreItem(item, index, indent) {
   const pad = indent;
   const anchor = exploreAnchor(item);
   const selected = index === 0;
-  const headings = extractExploreHeadings(item.pageHtml);
+  const target = exploreHref(item);
+  const external = Boolean(item.externalLink);
 
   return [
     `${pad}<article`,
@@ -550,7 +803,9 @@ function renderExploreItem(item, index, indent) {
     `${pad}>`,
     `${pad}  <a`,
     `${pad}    class="explore-item__head"`,
-    `${pad}    href="${escapeHtml(item.href)}"`,
+    `${pad}    href="${escapeHtml(target)}"`,
+    `${pad}    target="_blank"`,
+    `${pad}    rel="noopener noreferrer"`,
     `${pad}    id="${anchor}-head"`,
     `${pad}    aria-controls="${anchor}-panel"`,
     `${pad}    aria-expanded="${selected}"`,
@@ -560,6 +815,7 @@ function renderExploreItem(item, index, indent) {
     `${pad}      <span class="explore-item__title">`,
     `${pad}        <span class="explore-item__title-text title-text">${escapeHtml(item.title)}</span>`,
     `${pad}      </span>`,
+    `${pad}      <span class="visually-hidden">（新窗口打开）</span>`,
     `${pad}  </a>`,
     renderExploreArt(item, index, `${pad}  `),
     `${pad}  <div`,
@@ -568,30 +824,26 @@ function renderExploreItem(item, index, indent) {
     `${pad}    role="region"`,
     `${pad}    aria-labelledby="${anchor}-head"`,
     `${pad}  >`,
-    `${pad}    <p class="explore-item__kicker" lang="en">${escapeHtml(item.kicker)}</p>`,
-    `${pad}    <p class="explore-item__summary">${escapeHtml(item.summary)}</p>`,
-    ...(headings.length
-      ? [
-          `${pad}    <ul class="explore-item__outline">`,
-          ...headings.map((heading) => `${pad}      <li>${escapeHtml(heading)}</li>`),
-          `${pad}    </ul>`,
-        ]
-      : []),
+    renderExplorePreview(item, index, `${pad}    `),
     `${pad}    <div class="explore-item__foot">`,
     `${pad}      <span class="explore-item__meta">${monthLabel(item.updated)}</span>`,
-    `${pad}      <a class="ui-text-link explore-item__open" href="${escapeHtml(item.href)}"`,
-    `${pad}        >进入探索页面<svg class="ui-icon ui-icon--sm" aria-hidden="true">`,
-    `${pad}          <use href="#icon-arrow-right"></use></svg`,
-    `${pad}      ></a>`,
+    `${pad}      <a`,
+    `${pad}        class="ui-text-link explore-item__open"`,
+    `${pad}        href="${escapeHtml(target)}"`,
+    `${pad}        target="_blank"`,
+    `${pad}        rel="noopener noreferrer"`,
+    `${pad}      >${external ? '打开外部链接' : '进入探索页面'}<svg class="ui-icon ui-icon--sm" aria-hidden="true">`,
+    `${pad}          <use href="#${external ? 'icon-arrow-up-right' : 'icon-arrow-right'}"></use></svg>`,
+    `${pad}      <span class="visually-hidden">（新窗口打开）</span></a>`,
     `${pad}    </div>`,
     `${pad}  </div>`,
-    `${pad}  <span class="explore-item__cue" aria-hidden="true">`,
-    `${pad}    <svg viewBox="0 0 12 12" focusable="false">`,
-    `${pad}      <path d="M10.25 4.72 9.55 4.01 6.01 7.55 2.48 4.01 1.77 4.72 5.66 8.61 6.01 8.96Z" />`,
-    `${pad}    </svg>`,
-    `${pad}  </span>`,
     `${pad}</article>`,
   ].join('\n');
+}
+
+function renderMoreLink(total, limit, href, unit, pad = '') {
+  if (total <= limit) return '';
+  return `${pad}<a class="ui-text-link section-more" href="${href}">查看全部 ${total} ${unit}<span aria-hidden="true">→</span></a>`;
 }
 
 {
@@ -599,13 +851,33 @@ function renderExploreItem(item, index, indent) {
   source = replaceRegion(
     source,
     'posts',
-    (indent) => articles.map((article) => renderPostCard(article, indent)).join('\n\n'),
+    (indent) =>
+      articles
+        .slice(0, HOME_LIMITS.writing)
+        .map((article) => renderPostCard(article, indent))
+        .join('\n\n'),
+    'index.html'
+  );
+  source = replaceRegion(
+    source,
+    'writing-more',
+    (indent) => renderMoreLink(articles.length, HOME_LIMITS.writing, '/writing.html', '篇', indent),
     'index.html'
   );
   source = replaceRegion(
     source,
     'explore',
-    (indent) => explore.map((item, index) => renderExploreItem(item, index, indent)).join('\n'),
+    (indent) =>
+      explore
+        .slice(0, HOME_LIMITS.explore)
+        .map((item, index) => renderExploreItem(item, index, indent))
+        .join('\n'),
+    'index.html'
+  );
+  source = replaceRegion(
+    source,
+    'explore-more',
+    (indent) => renderMoreLink(explore.length, HOME_LIMITS.explore, '/explore.html', '条', indent),
     'index.html'
   );
   source = replaceRegion(
@@ -618,7 +890,17 @@ function renderExploreItem(item, index, indent) {
     source,
     'projects',
     (indent) =>
-      repositories.repos.map((repo, index) => renderProjectCard(repo, index, indent)).join('\n\n'),
+      repositories.repos
+        .slice(0, HOME_LIMITS.projects)
+        .map((repo, index) => renderProjectCard(repo, index, indent))
+        .join('\n\n'),
+    'index.html'
+  );
+  source = replaceRegion(
+    source,
+    'projects-more',
+    (indent) =>
+      renderMoreLink(repositories.repos.length, HOME_LIMITS.projects, '/projects.html', '个', indent),
     'index.html'
   );
   plan('index.html', source);
@@ -644,7 +926,10 @@ function indentBlock(block, pad) {
  * in three different files, and a wrong count is a silent 404. The homepage
  * uses relative paths because it sits at the root anyway.
  *
- * `theme` decides which nav tab is current and what the back link says.
+ * `theme` decides which nav tab is current and `backHref` / `backLabel` set the
+ * archive footer link; `layout: 'bare'` emits only the shared head plus the
+ * supplied body (used by explore pages, which own their own page structure
+ * instead of site chrome).
  */
 function renderShell(options) {
   const {
@@ -658,10 +943,118 @@ function renderShell(options) {
     extraHead = '',
     extraAssets = '',
     theme,
+    layout = 'article',
   } = options;
 
   const navCurrent = (tab) =>
     tab === theme ? ' aria-current="location"' : '';
+
+  const isBare = layout === 'bare';
+  const main = isBare
+    ? ''
+    : layout === 'archive'
+      ? `    <main id="content" class="ui-container page-main" tabindex="-1">
+      <div class="archive-page">
+        <header class="article-header archive-header">
+${header}
+        </header>
+${body}
+        <footer class="article-footer">
+          <a href="${backHref}">← ${backLabel}</a>
+          <span>持续更新</span>
+        </footer>
+      </div>
+    </main>`
+      : `    <main id="content" class="ui-container page-main" tabindex="-1">
+      <article class="article">
+        <header class="article-header">
+${header}
+        </header>
+${toc}
+        <div class="prose">
+${body}
+        </div>
+
+        <footer class="article-footer">
+          <span>持续更新</span>
+        </footer>
+      </article>
+    </main>`;
+
+  /* Bare explore pages keep the shared head (meta, theme, styles, scripts)
+     but own their entire body structure: no site header, footer or sprite. */
+  const pageContent = isBare
+    ? body
+    : `    <a class="skip-link" href="#content">跳到主要内容</a>
+
+    <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-brand" viewBox="0 0 24 24">
+        <rect width="24" height="24" rx="5.5" fill="#101010" />
+        <path
+          d="M5.65 7.4h8.2l-8.2 9.2h8.2"
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <circle cx="17.75" cy="16.6" r="1.9" fill="#6aa9f0" />
+      </symbol>
+      <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="m6 10 6-6 6 6M12 4v16" /></symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24">
+        <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" />
+      </symbol>
+    </svg>
+
+    <header class="site-header">
+      <div class="ui-container header-inner">
+        <a class="wordmark" href="/index.html" aria-label="ziangdotz，返回首页">
+          <svg class="brand-mark" aria-hidden="true"><use href="#icon-brand"></use></svg>
+        </a>
+        <nav class="site-nav ui-tabs" aria-label="站内导航">
+          <a lang="en" href="/index.html">overview</a>
+          <a lang="en" href="/index.html#writing"${navCurrent('writing')}>writing</a>
+          <a lang="en" href="/index.html#projects"${navCurrent('projects')}>projects</a>
+          <a lang="en" href="/index.html#explore"${navCurrent('explore')}>explore</a>
+        </nav>
+        <div class="header-tools">
+          <button
+            class="ui-icon-button theme-toggle"
+            id="theme-toggle"
+            type="button"
+            aria-label="切换颜色主题"
+            title="切换颜色主题"
+            hidden
+          >
+            <svg class="ui-icon theme-icon-sun" aria-hidden="true">
+              <use href="#icon-sun"></use>
+            </svg>
+            <svg class="ui-icon theme-icon-moon" aria-hidden="true">
+              <use href="#icon-moon"></use>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+${main}
+
+    <footer class="ui-container site-footer">
+      <div>
+        <a class="footer-brand" href="/index.html"
+          >ziangdotz<span aria-hidden="true">.</span></a
+        ><span class="footer-tagline">保持好奇，持续构建。</span>
+      </div>
+      <p class="copyright">© <span data-current-year>2026</span> · GitHub Pages</p>
+      <a class="back-to-top" href="#content"
+        >回到顶部<svg class="ui-icon ui-icon--sm" aria-hidden="true">
+          <use href="#icon-arrow-up"></use></svg
+      ></a>
+    </footer>`;
 
   return `<!doctype html>
 <html lang="zh-CN">
@@ -692,6 +1085,7 @@ function renderShell(options) {
     <script src="/assets/js/site.js" defer></script>
 ${meta}
 
+    <link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="/assets/img/favicon-16.png" sizes="16x16" type="image/png" />
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
@@ -709,79 +1103,7 @@ ${meta}
 ${jsonld}
   </head>
   <body>
-    <a class="skip-link" href="#content">跳到主要内容</a>
-
-    <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="m6 10 6-6 6 6M12 4v16" /></symbol>
-      <symbol id="icon-sun" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
-      </symbol>
-      <symbol id="icon-moon" viewBox="0 0 24 24">
-        <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" />
-      </symbol>
-    </svg>
-
-    <header class="site-header">
-      <div class="ui-container header-inner">
-        <a class="wordmark" href="/index.html" aria-label="ziangdotz，返回首页">
-          <span class="brand-mark" aria-hidden="true">Z</span>
-        </a>
-        <nav class="site-nav ui-tabs" aria-label="站内导航">
-          <a lang="en" href="/index.html">overview</a>
-          <a lang="en" href="/index.html#writing"${navCurrent('writing')}>writing</a>
-          <a lang="en" href="/index.html#projects"${navCurrent('projects')}>projects</a>
-          <a lang="en" href="/index.html#explore"${navCurrent('explore')}>explore</a>
-        </nav>
-        <div class="header-tools">
-          <button
-            class="ui-icon-button theme-toggle"
-            id="theme-toggle"
-            type="button"
-            aria-label="切换颜色主题"
-            title="切换颜色主题"
-            hidden
-          >
-            <svg class="ui-icon theme-icon-sun" aria-hidden="true">
-              <use href="#icon-sun"></use>
-            </svg>
-            <svg class="ui-icon theme-icon-moon" aria-hidden="true">
-              <use href="#icon-moon"></use>
-            </svg>
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <main id="content" class="ui-container page-main" tabindex="-1">
-      <article class="article">
-        <header class="article-header">
-${header}
-        </header>
-${toc}
-        <div class="prose">
-${body}
-        </div>
-
-        <footer class="article-footer">
-          <a href="${backHref}">← ${backLabel}</a>
-          <span>持续更新</span>
-        </footer>
-      </article>
-    </main>
-
-    <footer class="ui-container site-footer">
-      <div>
-        <a class="footer-brand" href="/index.html"
-          >ziangdotz<span aria-hidden="true">.</span></a
-        ><span class="footer-tagline">保持好奇，持续构建。</span>
-      </div>
-      <p class="copyright">© <span data-current-year>2026</span> · GitHub Pages</p>
-      <a class="back-to-top" href="#content"
-        >回到顶部<svg class="ui-icon ui-icon--sm" aria-hidden="true">
-          <use href="#icon-arrow-up"></use></svg
-      ></a>
-    </footer>
+${pageContent}
   </body>
 </html>
 `;
@@ -885,14 +1207,6 @@ function extractHeadings(source) {
   return headings;
 }
 
-function extractExploreHeadings(source) {
-  const prose = source.match(/<div class="prose">([\s\S]*?)<\/div>\s*<footer class="article-footer">/);
-  if (!prose) return [];
-  return [...prose[1].matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((match) =>
-    headingText(match[1])
-  );
-}
-
 function renderToc(headings, indent) {
   if (headings.length < 3) return '';
   const pad = indent;
@@ -921,8 +1235,6 @@ for (const article of articles) {
     header: renderArticleHeader(article, '          '),
     toc: renderToc(headings, '        '),
     body: indentBlock(article.bodyHtml, '          '),
-    backHref: '/index.html#writing',
-    backLabel: '返回文章列表',
   });
 
   plan(`${article.file.replace(/正文\.md$/, 'index.html')}`, page);
@@ -989,27 +1301,11 @@ function renderExploreJsonLd(item, indent) {
   return `${pad}<script type="application/ld+json">\n${json}\n${pad}</script>`;
 }
 
-function renderExploreHeader(item, indent) {
-  const pad = indent;
-  return [
-    `${pad}<p class="ui-kicker" lang="en">${escapeHtml(item.kicker)}</p>`,
-    `${pad}<h1>${escapeHtml(item.title)}</h1>`,
-    `${pad}<p class="article-lede">`,
-    `${pad}  ${escapeHtml(item.summary)}`,
-    `${pad}</p>`,
-    `${pad}<dl class="article-meta">`,
-    `${pad}  <div><dt>发布</dt><dd>${dottedDate(item.date)}</dd></div>`,
-    ...(item.updated !== item.date
-      ? [`${pad}  <div><dt>更新</dt><dd>${dottedDate(item.updated)}</dd></div>`]
-      : []),
-    ...(item.tag ? [`${pad}  <div><dt>主题</dt><dd>${escapeHtml(item.tag)}</dd></div>`] : []),
-    `${pad}</dl>`,
-  ].join('\n');
-}
-
 for (const item of explore) {
-  /* An explore page owns its own markup, so it may ship its own stylesheet or
-   * script next to it. Both are optional: the directory exists either way. */
+  /* An explore page owns its own body and is rendered as a bare document:
+     only the shared head (meta, theme, styles, scripts) is generated, with no
+     site header, footer, sprite or article shell. Optional page.css/page.js
+     next to the source are still linked automatically. */
   const assets = [
     exists(`${path.dirname(item.file)}/assets/page.css`)
       ? `\n    <link rel="stylesheet" href="${escapeHtml(item.href)}assets/page.css" />`
@@ -1020,17 +1316,329 @@ for (const item of explore) {
     : '';
 
   const page = renderShell({
-    theme: 'explore',
+    layout: 'bare',
     meta: renderExploreHeadMeta(item, '    '),
     jsonld: renderExploreJsonLd(item, '    '),
-    header: renderExploreHeader(item, '          '),
-    body: indentBlock(item.pageHtml, '          '),
-    backHref: '/index.html#explore',
-    backLabel: '返回探索列表',
+    body: indentBlock(item.pageHtml, '    '),
     extraAssets: assets,
   }).replace('  </body>', `${scripts}\n  </body>`);
 
   plan(item.file.replace(/page\.html$/, 'index.html'), page);
+}
+
+/* --------------------------------------------------------------- archives */
+
+function collectFacets(items) {
+  return normalizeFacets(items.flatMap((item) => item.facets || []));
+}
+
+function latestItemDate(items) {
+  return items
+    .map((item) => item.updated)
+    .sort()
+    .at(-1) || SITE_UPDATED;
+}
+
+function renderArchiveHeadMeta(archive, indent) {
+  const pad = indent;
+  const fullTitle = `${archive.title} · ${SITE_NAME}`;
+  return [
+    `${pad}<title>${escapeHtml(fullTitle)}</title>`,
+    `${pad}<meta name="description" content="${escapeHtml(archive.description)}" />`,
+    `${pad}<meta name="author" content="${SITE_NAME}" />`,
+    `${pad}<link rel="canonical" href="${escapeHtml(archive.url)}" />`,
+    `${pad}<meta name="robots" content="index, follow" />`,
+    '',
+    `${pad}<meta property="og:type" content="website" />`,
+    `${pad}<meta property="og:site_name" content="${SITE_NAME}" />`,
+    `${pad}<meta property="og:locale" content="zh_CN" />`,
+    `${pad}<meta property="og:title" content="${escapeHtml(archive.title)}" />`,
+    `${pad}<meta property="og:description" content="${escapeHtml(archive.description)}" />`,
+    `${pad}<meta property="og:url" content="${escapeHtml(archive.url)}" />`,
+    `${pad}<meta property="og:image" content="${OG_IMAGE}" />`,
+    `${pad}<meta property="og:image:width" content="1200" />`,
+    `${pad}<meta property="og:image:height" content="630" />`,
+    `${pad}<meta property="og:image:alt" content="${OG_IMAGE_ALT}" />`,
+    `${pad}<meta name="twitter:card" content="summary_large_image" />`,
+    `${pad}<meta name="twitter:title" content="${escapeHtml(archive.title)}" />`,
+    `${pad}<meta name="twitter:description" content="${escapeHtml(archive.description)}" />`,
+    `${pad}<meta name="twitter:image" content="${OG_IMAGE}" />`,
+    `${pad}<meta name="twitter:image:alt" content="${OG_IMAGE_ALT}" />`,
+  ].join('\n');
+}
+
+function renderArchiveJsonLd(archive, items, indent) {
+  const pad = indent;
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: archive.title,
+    description: archive.description,
+    url: archive.url,
+    inLanguage: 'zh-CN',
+    isPartOf: {
+      '@type': 'WebSite',
+      '@id': `${SITE}/`,
+      name: SITE_NAME,
+      url: `${SITE}/`,
+    },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: items.length,
+      itemListElement: items.map((item, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: item.name,
+        url: item.url,
+      })),
+    },
+  };
+  const json = JSON.stringify(data, null, 2)
+    .split('\n')
+    .map((line) => `${pad}  ${line}`)
+    .join('\n');
+  return `${pad}<script type="application/ld+json">\n${json}\n${pad}</script>`;
+}
+
+function renderArchiveHeader(archive, indent) {
+  const pad = indent;
+  return [
+    `${pad}<p class="ui-kicker" lang="en">${escapeHtml(archive.kicker)}</p>`,
+    `${pad}<h1 id="archive-heading">${escapeHtml(archive.title)}</h1>`,
+    `${pad}<p class="article-lede">`,
+    `${pad}  ${escapeHtml(archive.lede)}`,
+    `${pad}</p>`,
+  ].join('\n');
+}
+
+function renderArchiveToolbar(archive, indent) {
+  const pad = indent;
+  const lines = [
+    `${pad}<div class="archive-toolbar" data-archive-toolbar role="search" aria-label="筛选${escapeHtml(archive.title)}" hidden>`,
+    `${pad}  <div class="archive-toolbar__row">`,
+    `${pad}    <label class="archive-search" for="archive-search">`,
+    `${pad}      <span class="ui-label">搜索</span>`,
+    `${pad}      <input`,
+    `${pad}        class="ui-input archive-search__input"`,
+    `${pad}        id="archive-search"`,
+    `${pad}        type="search"`,
+    `${pad}        name="q"`,
+    `${pad}        placeholder="${escapeXml(archive.placeholder)}"`,
+    `${pad}        autocomplete="off"`,
+    `${pad}        spellcheck="false"`,
+    `${pad}        data-archive-search`,
+    `${pad}      />`,
+    `${pad}    </label>`,
+  ];
+
+  const selects = [];
+  if (archive.languages.length) {
+    selects.push(
+      `${pad}      <label class="archive-field" for="archive-language">`,
+      `${pad}        <span class="ui-label">语言</span>`,
+      `${pad}        <select class="ui-select" id="archive-language" data-archive-language>`,
+      `${pad}          <option value="">全部语言</option>`,
+      ...archive.languages.map(
+        (language) =>
+          `${pad}          <option value="${escapeXml(language)}">${escapeHtml(language)}</option>`
+      ),
+      `${pad}        </select>`,
+      `${pad}      </label>`
+    );
+  }
+  if (archive.statuses.length) {
+    selects.push(
+      `${pad}      <label class="archive-field" for="archive-status">`,
+      `${pad}        <span class="ui-label">状态</span>`,
+      `${pad}        <select class="ui-select" id="archive-status" data-archive-status>`,
+      `${pad}          <option value="">全部状态</option>`,
+      ...archive.statuses.map(
+        (status) =>
+          `${pad}          <option value="${status.code}">${escapeHtml(status.label)}</option>`
+      ),
+      `${pad}        </select>`,
+      `${pad}      </label>`
+    );
+  }
+  if (selects.length) {
+    lines.push(`${pad}    <div class="archive-selects">`, ...selects, `${pad}    </div>`);
+  }
+  lines.push(`${pad}  </div>`);
+
+  if (archive.facets.length) {
+    lines.push(
+      `${pad}  <fieldset class="archive-fieldset">`,
+      `${pad}    <legend class="ui-label">标签</legend>`,
+      `${pad}    <div class="archive-chips" data-archive-facets>`,
+      ...archive.facets.map(
+        (facet) =>
+          `${pad}      <button type="button" class="ui-chip archive-chip" data-facet="${escapeXml(facet)}" aria-pressed="false">${escapeHtml(facet)}</button>`
+      ),
+      `${pad}    </div>`,
+      `${pad}  </fieldset>`
+    );
+  }
+
+  lines.push(
+    `${pad}  <div class="archive-toolbar__actions">`,
+    `${pad}    <p class="archive-count" role="status" aria-live="polite" data-archive-count data-archive-total="${archive.items.length}" data-archive-unit="${escapeXml(archive.unit)}" data-archive-noun="${escapeXml(archive.noun)}">共 ${archive.items.length} ${escapeHtml(archive.unit)}${escapeHtml(archive.noun)}</p>`,
+    `${pad}    <button type="button" class="ui-button archive-reset" data-archive-reset disabled>清除筛选</button>`,
+    `${pad}  </div>`,
+    `${pad}</div>`
+  );
+  return lines.join('\n');
+}
+
+function renderArchiveItem(item, index, indent) {
+  const pad = indent;
+  const isWriting = item.collection === 'notes';
+  const isExplore = item.collection === 'explore';
+  const label = isWriting ? item.category : item.tag || item.facets[0] || '探索';
+  const meta = isWriting
+    ? `${monthLabel(item.date)} · 约 ${item.minutes} 分钟`
+    : `${monthLabel(item.updated)} · ${item.kicker}`;
+  const cover = isWriting
+    ? renderCover(item, `${pad}    `)
+    : renderExploreCover(item, index, `${pad}    `);
+  const href = isExplore ? exploreHref(item) : item.href;
+
+  return [
+    `${pad}<article class="archive-item" data-archive-item data-facets="${escapeXml(JSON.stringify(item.facets))}" data-search="${escapeXml(item.search)}">`,
+    `${pad}  <a class="archive-item__link" href="${escapeHtml(href)}"${isExplore ? ' target="_blank" rel="noopener noreferrer"' : ''}>`,
+    `${pad}    <div class="archive-item__body">`,
+    `${pad}      <span class="ui-label">${escapeHtml(label)}</span>`,
+    `${pad}      <h2 class="archive-item__title">${escapeHtml(item.title)}</h2>`,
+    `${pad}      <span class="archive-item__excerpt">${escapeHtml(item.summary)}</span>`,
+    `${pad}      <span class="archive-item__meta">${escapeHtml(meta)}</span>`,
+    `${pad}    </div>`,
+    cover,
+    ...(isExplore ? [`${pad}    <span class="visually-hidden">（新窗口打开）</span>`] : []),
+    `${pad}  </a>`,
+    `${pad}</article>`,
+  ].join('\n');
+}
+
+function renderArchiveBody(archive, indent) {
+  const pad = indent;
+  const itemsPad = `${pad}    `;
+  const list =
+    archive.key === 'projects'
+      ? archive.items
+          .map((repo, index) => renderProjectCard(repo, index, itemsPad, { filterable: true }))
+          .join('\n\n')
+      : archive.items
+          .map((item, index) => renderArchiveItem(item, index, itemsPad))
+          .join('\n\n');
+  const listClass =
+    archive.key === 'projects'
+      ? 'project-grid'
+      : archive.key === 'explore'
+        ? 'archive-list archive-list--explore'
+        : 'archive-list';
+
+  return [
+    `${pad}<section class="archive" data-archive="${archive.key}" aria-label="${escapeXml(archive.title)}">`,
+    renderArchiveToolbar(archive, `${pad}  `),
+    `${pad}  <p class="archive-empty" data-archive-empty hidden>没有匹配的结果。<button type="button" class="ui-text-link archive-empty__reset" data-archive-reset>清除全部筛选</button></p>`,
+    `${pad}  <div class="${listClass}" data-archive-list>`,
+    list,
+    `${pad}  </div>`,
+    `${pad}</section>`,
+  ].join('\n');
+}
+
+{
+  const repositoriesList = repositories.repos;
+  const statusLabels = { active: '持续迭代', paused: '暂停维护', archived: '已归档' };
+  const statuses = ['active', 'paused', 'archived']
+    .filter((code) => repositoriesList.some((repo) => projectStatus(repo).code === code))
+    .map((code) => ({ code, label: statusLabels[code] }));
+  const languages = [
+    ...new Set(repositoriesList.map((repo) => repo.language).filter(Boolean)),
+  ];
+
+  const archives = [
+    {
+      key: 'writing',
+      file: 'writing.html',
+      theme: 'writing',
+      title: '全部文章',
+      kicker: 'Notes & writing / Archive',
+      lede: '记录项目实践、技术思考与学习过程。按标签筛选或搜索关键词，点击任意卡片进入独立页面阅读。',
+      description: 'ziangdotz 的全部文章归档：按标签筛选与关键词搜索，查看写作列表。',
+      url: `${SITE}/writing.html`,
+      backHref: '/index.html#writing',
+      backLabel: '返回首页 · 文章',
+      unit: '篇',
+      noun: '文章',
+      placeholder: '搜索标题、摘要或标签…',
+      items: articles,
+      facets: collectFacets(articles),
+      languages: [],
+      statuses: [],
+      lastmod: latestItemDate(articles),
+    },
+    {
+      key: 'explore',
+      file: 'explore.html',
+      theme: 'explore',
+      title: '全部探索',
+      kicker: 'Explore & experiments / Archive',
+      lede: '沿着好奇心的方向，记录正在尝试的想法与实验。按标签筛选或搜索，进入每个独立探索页查看过程。',
+      description: 'ziangdotz 的全部探索归档：按标签筛选与关键词搜索，浏览实验与想法。',
+      url: `${SITE}/explore.html`,
+      backHref: '/index.html#explore',
+      backLabel: '返回首页 · 探索',
+      unit: '条',
+      noun: '探索',
+      placeholder: '搜索标题、摘要或标签…',
+      items: explore,
+      facets: collectFacets(explore),
+      languages: [],
+      statuses: [],
+      lastmod: latestItemDate(explore),
+    },
+    {
+      key: 'projects',
+      file: 'projects.html',
+      theme: 'projects',
+      title: '全部项目',
+      kicker: 'Selected projects / Archive',
+      lede: '从问题出发，把想法变成作品。按语言、维护状态筛选或搜索仓库，了解每个公开项目的最新提交与活跃度。',
+      description: 'ziangdotz 的全部公开项目归档：按语言、状态筛选与关键词搜索，查看仓库与提交活跃度。',
+      url: `${SITE}/projects.html`,
+      backHref: '/index.html#projects',
+      backLabel: '返回首页 · 项目',
+      unit: '个',
+      noun: '项目',
+      placeholder: '搜索仓库名、语言或主题…',
+      items: repositoriesList,
+      facets: collectFacets(
+        repositoriesList.map((repo) => ({ facets: projectFacets(repo) }))
+      ),
+      languages,
+      statuses,
+      lastmod: repositories.fetched,
+    },
+  ];
+
+  for (const archive of archives) {
+    const jsonItems =
+      archive.key === 'projects'
+        ? archive.items.map((repo) => ({ name: repo.name, url: repo.url }))
+        : archive.items.map((item) => ({ name: item.title, url: item.url }));
+    const page = renderShell({
+      theme: archive.theme,
+      layout: 'archive',
+      meta: renderArchiveHeadMeta(archive, '    '),
+      jsonld: renderArchiveJsonLd(archive, jsonItems, '    '),
+      header: renderArchiveHeader(archive, '          '),
+      body: renderArchiveBody(archive, '        '),
+      backHref: archive.backHref,
+      backLabel: archive.backLabel,
+    });
+    plan(archive.file, page);
+  }
 }
 
 /* --------------------------------------------------------------- sitemap */
@@ -1044,6 +1652,9 @@ function latestDate() {
 {
   const entries = [
     { loc: `${SITE}/`, lastmod: latestDate() },
+    { loc: `${SITE}/writing.html`, lastmod: latestItemDate(articles) },
+    { loc: `${SITE}/explore.html`, lastmod: latestItemDate(explore) },
+    { loc: `${SITE}/projects.html`, lastmod: repositories.fetched },
     ...articles.map((article) => ({ loc: article.url, lastmod: article.updated })),
     ...explore.map((item) => ({ loc: item.url, lastmod: item.updated })),
   ];
@@ -1095,68 +1706,6 @@ ${entries}
 </feed>
 `;
   plan('feed.xml', xml);
-}
-
-/* ------------------------------------------------------------- redirects */
-
-/**
- * Stubs for the pre-`pages/` URLs.
- *
- * The site moved from `writing/<slug>.html` and `explore/<slug>.html` to
- * `pages/<collection>/<title>/`. GitHub Pages cannot issue a server redirect,
- * so each old path keeps a tiny page that forwards and declares the canonical
- * URL. Search engines follow the canonical, people follow the meta refresh,
- * and nothing that was ever shared 404s.
- *
- * The slug → directory map is written into the stub, not read at runtime, so a
- * stub keeps working even after the content it points at is renamed again.
- */
-const REDIRECTS = [
-  {
-    old: 'design-tokens',
-    title: '一套能撑住深浅色的设计变量',
-    collection: 'notes',
-  },
-  {
-    old: 'no-build-personal-site',
-    title: '为什么这个站点没有构建步骤',
-    collection: 'notes',
-  },
-  { old: 'pelican-bicycle', title: '鹈鹕自行车：模型对比', collection: 'explore' },
-  { old: 'useless-blank-page', title: '无用空白页面', collection: 'explore' },
-  { old: 'cursor-trail', title: '光标拖尾的实验', collection: 'explore' },
-  { old: 'quiet-scroll', title: '安静的滚动', collection: 'explore' },
-  { old: 'one-color', title: '只用一种颜色', collection: 'explore' },
-  { old: 'slow-network', title: '慢网络下的首页', collection: 'explore' },
-];
-
-for (const redirect of REDIRECTS) {
-  const folder = redirect.collection === 'notes' ? 'writing' : 'explore';
-  const target = pageHref(redirect.collection, redirect.title);
-  plan(
-    `${folder}/${redirect.old}.html`,
-    `<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${escapeHtml(redirect.title)} · ${SITE_NAME}</title>
-    <link rel="canonical" href="${escapeHtml(pageUrl(redirect.collection, redirect.title))}" />
-    <meta name="robots" content="noindex, follow" />
-    <meta http-equiv="refresh" content="0; url=${escapeHtml(target)}" />
-    <link rel="stylesheet" href="/assets/css/style.css" />
-  </head>
-  <body>
-    <main class="ui-container page-main">
-      <p>这一页已经搬家：<a href="${escapeHtml(target)}">${escapeHtml(redirect.title)}</a>。</p>
-    </main>
-    <script>
-      location.replace(${JSON.stringify(target)});
-    </script>
-  </body>
-</html>
-`
-  );
 }
 
 /* ------------------------------------------------------------------ apply */

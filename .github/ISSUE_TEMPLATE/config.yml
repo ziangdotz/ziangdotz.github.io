@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞私密报告
+    url: https://github.com/ziangdotz/ziangdotz.github.io/security/advisories/new
+    about: 请勿在公开 Issue 中披露可利用细节；按 SECURITY.md 私密提交。
+  - name: 阅读工程文档
+    url: https://github.com/ziangdotz/ziangdotz.github.io/blob/main/docs/README.md
+    about: 先查看架构、内容、设计系统、质量与运维文档，确认行为是否符合预期。
+  - name: 协作行为准则
+    url: https://github.com/ziangdotz/ziangdotz.github.io/blob/main/CODE_OF_CONDUCT.md
+    about: 参与 Issue、PR 与评审前请阅读行为准则及报告渠道。

@@ -21,8 +21,6 @@ pages/**/index.html
 # `<!-- sync:... -->` regions are generated.
 /sitemap.xml
 /feed.xml
-
-# Redirect stubs for the pre-`pages/` URLs, generated from the same table that
-# renders the content.
-/writing/*.html
-/explore/*.html
+/writing.html
+/explore.html
+/projects.html
